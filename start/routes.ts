@@ -40,6 +40,7 @@ router
     router.delete('/api/admin/blog/:id', [BlogPostsController, 'destroy'])
 
     router.get('/api/admin/portfolio', [PortfolioController, 'adminIndex'])
+    router.post('/api/admin/portfolio', [PortfolioController, 'adminStore'])
     router.patch('/api/admin/portfolio/:id', [PortfolioController, 'adminUpdate'])
 
     router.get('/api/admin/s3/objects', [AdminS3Controller, 'index'])

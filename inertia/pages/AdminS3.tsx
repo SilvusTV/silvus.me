@@ -356,7 +356,7 @@ function buildExplorerItems(
 ): ExplorerItem[] {
   const folderItems: ExplorerFolderItem[] = folders
     .map((folder) => ({
-      kind: 'folder',
+      kind: 'folder' as const,
       key: folder.key,
       name: folder.name,
     }))
@@ -364,7 +364,7 @@ function buildExplorerItems(
 
   const fileItems: ExplorerFileItem[] = files
     .map((file) => ({
-      kind: 'file',
+      kind: 'file' as const,
       key: file.key,
       name: formatRelativeKey(file.key, currentPrefix),
       size: file.size,

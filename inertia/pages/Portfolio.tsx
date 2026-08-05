@@ -12,9 +12,25 @@ type Entry = {
   context: string | null
   stack: string[]
   impactMetrics: Record<string, string>
+  coverImageUrl: string | null
   startDate?: string | null
   endDate?: string | null
   highlighted: boolean
+}
+
+const typeLabels: Record<Entry['type'], string> = {
+  project: 'Projet',
+  event: 'Événement',
+  experience: 'Expérience',
+  skill: 'Compétence',
+}
+
+function formatDate(value?: string | null): string {
+  if (!value) return ''
+  const date = new Date(`${value}T00:00:00`)
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat('fr-FR', { month: 'short', year: 'numeric' }).format(date)
 }
 
 function excerpt(value: string, maxLength = 180): string {
@@ -33,7 +49,7 @@ export default function Portfolio() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
-  const [kind, setKind] = useState<'all' | 'project' | 'event'>('all')
+  const [kind, setKind] = useState<'all' | Entry['type']>('all')
 
   useEffect(() => {
     let active = true
@@ -72,7 +88,7 @@ export default function Portfolio() {
       return true
     }
 
-    const searchable = [entry.title, entry.summary, entry.context || ''].join(' ').toLowerCase()
+    const searchable = [entry.title, entry.summary, entry.context || '', ...entry.stack].join(' ').toLowerCase()
     return searchable.includes(normalizedQuery)
   })
 
@@ -95,43 +111,23 @@ export default function Portfolio() {
           placeholder="Rechercher par mot-clé (titre, description...)"
           className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
         />
-        <div className="flex flex-wrap gap-2 text-sm">
-          <button
-            type="button"
-            onClick={() => setKind('all')}
-            className={[
-              'rounded-full border px-3 py-1.5 transition',
-              kind === 'all'
-                ? 'dark-action border-slate-900 bg-slate-900 text-slate-50'
-                : 'border-slate-300 text-slate-700 hover:bg-slate-100'
-            ].join(' ')}
-          >
-            Tout
-          </button>
-          <button
-            type="button"
-            onClick={() => setKind('project')}
-            className={[
-              'rounded-full border px-3 py-1.5 transition',
-              kind === 'project'
-                ? 'dark-action border-slate-900 bg-slate-900 text-slate-50'
-                : 'border-slate-300 text-slate-700 hover:bg-slate-100'
-            ].join(' ')}
-          >
-            Projet
-          </button>
-          <button
-            type="button"
-            onClick={() => setKind('event')}
-            className={[
-              'rounded-full border px-3 py-1.5 transition',
-              kind === 'event'
-                ? 'dark-action border-slate-900 bg-slate-900 text-slate-50'
-                : 'border-slate-300 text-slate-700 hover:bg-slate-100'
-            ].join(' ')}
-          >
-            Event
-          </button>
+        <div className="flex flex-wrap gap-2 text-sm" aria-label="Filtrer le portfolio">
+          {(['all', 'project', 'event', 'experience', 'skill'] as const).map((filter) => (
+            <button
+              key={filter}
+              type="button"
+              onClick={() => setKind(filter)}
+              aria-pressed={kind === filter}
+              className={[
+                'rounded-full border px-3 py-1.5 transition',
+                kind === filter
+                  ? 'dark-action border-slate-900 bg-slate-900 text-slate-50'
+                  : 'border-slate-300 text-slate-700 hover:bg-slate-100'
+              ].join(' ')}
+            >
+              {filter === 'all' ? 'Tout' : typeLabels[filter]}
+            </button>
+          ))}
         </div>
       </section>
 
@@ -139,19 +135,28 @@ export default function Portfolio() {
 
       <ul className="grid gap-4 md:grid-cols-2">
         {filteredEntries.map((entry) => (
-          <li key={entry.id} className="h-full rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-sm">
+          <li key={entry.id} className="h-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white/90 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
             <article className="flex h-full flex-col">
+              {entry.coverImageUrl ? (
+                <img
+                  src={entry.coverImageUrl}
+                  alt=""
+                  loading="lazy"
+                  className="aspect-[16/9] w-full object-cover"
+                />
+              ) : null}
+              <div className="flex flex-1 flex-col p-5">
               <div className="mb-2 flex items-center gap-2 text-xs uppercase tracking-wide text-slate-500">
-                <span>{entry.type}</span>
+                <span>{typeLabels[entry.type]}</span>
                 {entry.highlighted ? (
-                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">highlight</span>
+                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">À la une</span>
                 ) : null}
               </div>
 
               <p className="text-lg font-medium text-slate-900">{entry.title}</p>
               {(entry.startDate || entry.endDate) ? (
                 <p className="mt-1 text-xs text-slate-500">
-                  {entry.startDate || '?'} {entry.endDate ? `→ ${entry.endDate}` : ''}
+                  {formatDate(entry.startDate)} {entry.endDate ? `→ ${formatDate(entry.endDate)}` : ''}
                 </p>
               ) : null}
 
@@ -180,6 +185,7 @@ export default function Portfolio() {
                     Voir le détail
                   </Link>
                 </div>
+              </div>
               </div>
             </article>
           </li>

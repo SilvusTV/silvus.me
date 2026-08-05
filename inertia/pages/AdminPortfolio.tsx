@@ -27,12 +27,13 @@ import {
   Pilcrow,
   Quote,
   Redo2,
+  Plus,
   Underline,
   Undo2,
   Upload,
 } from 'lucide-react'
 import { AdminShell } from '../components/AdminShell'
-import { apiGet, apiSend, apiSendForm } from '../lib/api'
+import { ApiError, apiGet, apiSend, apiSendForm } from '../lib/api'
 
 type LinkItem = { label: string; url: string }
 
@@ -112,6 +113,15 @@ function textToMetrics(value: string): Record<string, string> {
     }, {})
 }
 
+function slugifyForInput(value: string): string {
+  return value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
 export default function AdminPortfolio() {
   const [entries, setEntries] = useState<Entry[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
@@ -148,6 +158,7 @@ export default function AdminPortfolio() {
   const [s3LibraryLoading, setS3LibraryLoading] = useState(false)
   const [s3LibraryError, setS3LibraryError] = useState('')
   const [cleanupRemovedS3Images, setCleanupRemovedS3Images] = useState(true)
+  const [slugTouched, setSlugTouched] = useState(false)
 
   const editorRef = useRef<HTMLDivElement | null>(null)
   const imageInputRef = useRef<HTMLInputElement | null>(null)
@@ -177,6 +188,7 @@ export default function AdminPortfolio() {
   }, [])
 
   const selected = entries.find((entry) => entry.id === selectedId) || null
+  const isCreating = selectedId === null
 
   useEffect(() => {
     if (!selected) return
@@ -200,7 +212,33 @@ export default function AdminPortfolio() {
       editorRef.current.innerHTML = nextDetailsHtml
     }
     savedSelectionRef.current = null
+    setSlugTouched(true)
   }, [selected])
+
+  function startCreating() {
+    setSelectedId(null)
+    setType('project')
+    setSlug('')
+    setTitle('')
+    setSummary('')
+    setContext('')
+    setStack('')
+    setImpactMetricsText('')
+    setCoverImageUrl('')
+    setLinksText('')
+    setDetailsHtml('')
+    setStartDate('')
+    setEndDate('')
+    setHighlighted(false)
+    setSlugTouched(false)
+    setStatus('')
+    if (editorRef.current) editorRef.current.innerHTML = ''
+  }
+
+  function changeTitle(value: string) {
+    setTitle(value)
+    if (isCreating && !slugTouched) setSlug(slugifyForInput(value))
+  }
 
   function preventToolbarMouseDown(event: MouseEvent<HTMLButtonElement>) {
     event.preventDefault()
@@ -226,10 +264,13 @@ export default function AdminPortfolio() {
   }
 
   function openS3Library() {
-    if (!selected) return
+    if (!slug && !selected) {
+      setStatus('Renseigne un titre avant d’ouvrir la bibliotheque S3.')
+      return
+    }
     captureEditorSelection()
     setS3LibraryOpen(true)
-    void loadS3Library(`portfolio/${sanitizeKeySegment(slug || selected.slug)}`)
+    void loadS3Library(`portfolio/${sanitizeKeySegment(slug || selected?.slug || '')}`)
   }
 
   function insertExistingS3Image(file: S3File) {
@@ -393,7 +434,11 @@ export default function AdminPortfolio() {
 
   async function onS3ImagePicked(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
-    if (!file || !selected) return
+    if (!file) return
+    if (!slug && !selected) {
+      setStatus('Renseigne un titre avant d’envoyer une image.')
+      return
+    }
 
     setUploadingImage(true)
     setStatus('')
@@ -401,7 +446,7 @@ export default function AdminPortfolio() {
     try {
       const body = new FormData()
       body.set('file', file)
-      body.set('prefix', `portfolio/${sanitizeKeySegment(slug || selected.slug)}`)
+      body.set('prefix', `portfolio/${sanitizeKeySegment(slug || selected?.slug || '')}`)
 
       const response = await apiSendForm<{ data: { key: string; url: string } }>(
         '/api/admin/s3/upload',
@@ -499,14 +544,21 @@ export default function AdminPortfolio() {
   }
 
   async function save() {
-    if (!selected) return
+    if (title.trim().length < 2 || slug.trim().length < 2) {
+      setStatus('Le titre et le slug doivent contenir au moins 2 caracteres.')
+      return
+    }
+    if (summary.trim().length < 10) {
+      setStatus('Le resume doit contenir au moins 10 caracteres.')
+      return
+    }
 
     setSubmitting(true)
     setStatus('')
     const currentDetailsHtml = editorRef.current?.innerHTML || detailsHtml
 
     try {
-      const payload = await apiSend<{ entry: Entry }>(`/api/admin/portfolio/${selected.id}`, 'PATCH', {
+      const body = {
         type,
         slug,
         title,
@@ -518,20 +570,27 @@ export default function AdminPortfolio() {
           .filter(Boolean),
         impactMetrics: textToMetrics(impactMetricsText),
         coverImageUrl: coverImageUrl || undefined,
-        detailsHtml: currentDetailsHtml,
+        detailsHtml: currentDetailsHtml || undefined,
         externalLinks: textToLinks(linksText),
         startDate: startDate || undefined,
         endDate: endDate || undefined,
         highlighted,
-        cleanupRemovedS3Images,
-      })
+        ...(selected ? { cleanupRemovedS3Images } : {}),
+      }
+
+      const payload = selected
+        ? await apiSend<{ entry: Entry }>(`/api/admin/portfolio/${selected.id}`, 'PATCH', body)
+        : await apiSend<{ entry: Entry }>('/api/admin/portfolio', 'POST', body)
 
       setEntries((previous) =>
-        previous.map((item) => (item.id === payload.entry.id ? payload.entry : item))
+        selected
+          ? previous.map((item) => (item.id === payload.entry.id ? payload.entry : item))
+          : [payload.entry, ...previous]
       )
-      setStatus('Fiche portfolio mise a jour.')
-    } catch {
-      setStatus('Erreur pendant la mise a jour.')
+      setSelectedId(payload.entry.id)
+      setStatus(selected ? 'Projet mis a jour.' : 'Projet cree avec succes.')
+    } catch (error) {
+      setStatus(error instanceof ApiError ? error.message : 'Enregistrement impossible.')
     } finally {
       setSubmitting(false)
     }
@@ -543,10 +602,32 @@ export default function AdminPortfolio() {
 
   return (
     <AdminShell>
-      <h1 className="mb-4 text-3xl font-semibold text-slate-900">Admin Portfolio</h1>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-semibold text-slate-900">Projets</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            {entries.length} fiche{entries.length > 1 ? 's' : ''} dans le portfolio
+          </p>
+        </div>
+        <a
+          href="/portfolio"
+          target="_blank"
+          rel="noreferrer"
+          className="rounded-full border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-100"
+        >
+          Voir le portfolio
+        </a>
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
         <aside className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-sm">
+          <button
+            type="button"
+            onClick={startCreating}
+            className="dark-action mb-4 flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-3 py-2 text-sm text-slate-50"
+          >
+            <Plus className="h-4 w-4" /> Nouveau projet
+          </button>
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-700">Fiches</h2>
           <div className="grid gap-2">
             {entries.map((entry) => (
@@ -569,12 +650,14 @@ export default function AdminPortfolio() {
         </aside>
 
         <section className="rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-sm">
-          {!selected ? (
-            <p className="text-sm text-slate-600">Sélectionne une fiche pour l'éditer.</p>
-          ) : (
+          {selected || isCreating ? (
             <div className="grid gap-4">
               <p className="text-sm text-slate-500">
-                Édition de <strong>{selected.title}</strong> ({selected.slug})
+                {selected ? (
+                  <>Édition de <strong>{selected.title}</strong> ({selected.slug})</>
+                ) : (
+                  <strong>Création d’un nouveau projet</strong>
+                )}
               </p>
 
               <div className="grid gap-3 md:grid-cols-2">
@@ -597,7 +680,11 @@ export default function AdminPortfolio() {
                   <input
                     className="rounded-xl border border-slate-300 px-3 py-2"
                     value={slug}
-                    onChange={(event) => setSlug(event.target.value)}
+                    onChange={(event) => {
+                      setSlug(event.target.value)
+                      setSlugTouched(true)
+                    }}
+                    required
                   />
                 </label>
               </div>
@@ -607,7 +694,8 @@ export default function AdminPortfolio() {
                 <input
                   className="rounded-xl border border-slate-300 px-3 py-2"
                   value={title}
-                  onChange={(event) => setTitle(event.target.value)}
+                  onChange={(event) => changeTitle(event.target.value)}
+                  required
                 />
               </label>
 
@@ -618,6 +706,7 @@ export default function AdminPortfolio() {
                   className="rounded-xl border border-slate-300 px-3 py-2"
                   value={summary}
                   onChange={(event) => setSummary(event.target.value)}
+                  required
                 />
               </label>
 
@@ -632,7 +721,7 @@ export default function AdminPortfolio() {
               </label>
 
               <label className="grid gap-1">
-                <span className="text-sm text-slate-700">Stack (comma separated)</span>
+                <span className="text-sm text-slate-700">Technologies (separees par des virgules)</span>
                 <input
                   className="rounded-xl border border-slate-300 px-3 py-2"
                   value={stack}
@@ -641,7 +730,7 @@ export default function AdminPortfolio() {
               </label>
 
               <label className="grid gap-1">
-                <span className="text-sm text-slate-700">Impact metrics (une ligne: key | value)</span>
+                <span className="text-sm text-slate-700">Indicateurs d’impact (une ligne : libelle | valeur)</span>
                 <textarea
                   rows={4}
                   className="rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs"
@@ -698,7 +787,7 @@ export default function AdminPortfolio() {
                     checked={highlighted}
                     onChange={(event) => setHighlighted(event.target.checked)}
                   />
-                  Highlight
+                  Mettre en avant
                 </label>
               </div>
 
@@ -867,11 +956,15 @@ export default function AdminPortfolio() {
                 onClick={save}
                 disabled={submitting}
               >
-                {submitting ? 'Enregistrement...' : 'Enregistrer'}
+                {submitting
+                  ? 'Enregistrement...'
+                  : selected
+                    ? 'Enregistrer les modifications'
+                    : 'Créer le projet'}
               </button>
               {status ? <p className="text-sm text-slate-600">{status}</p> : null}
             </div>
-          )}
+          ) : null}
         </section>
       </div>
 

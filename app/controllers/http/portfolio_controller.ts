@@ -1,7 +1,10 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { sql } from '#services/db_service'
 import { deleteFromS3, extractS3ObjectKeyFromUrl } from '#services/s3_service'
-import { updatePortfolioEntryValidator } from '#validators/portfolio_entry_validator'
+import {
+  createPortfolioEntryValidator,
+  updatePortfolioEntryValidator,
+} from '#validators/portfolio_entry_validator'
 
 const journey = {
   educationSummary: {
@@ -177,6 +180,54 @@ export default class PortfolioController {
     }
   }
 
+  async adminStore({ request, response }: HttpContext) {
+    const payload = await request.validateUsing(createPortfolioEntryValidator)
+    const normalizedSlug = slugify(payload.slug)
+    if (normalizedSlug.length < 2) {
+      return response.badRequest({ message: 'Le slug doit contenir au moins 2 caracteres ou chiffres.' })
+    }
+
+    try {
+      const result = await sql<PortfolioRow>(
+        `
+        insert into portfolio_entries (
+          type, slug, title, summary, context, stack, impact_metrics,
+          cover_image_url, details_html, external_links, start_date, end_date, highlighted
+        ) values (
+          $1, $2, $3, $4, $5, $6::jsonb, $7::jsonb,
+          $8, $9, $10::jsonb, $11, $12, $13
+        )
+        returning
+          id, type, slug, title, summary, context, stack, impact_metrics,
+          cover_image_url, details_html, external_links,
+          start_date::text, end_date::text, highlighted
+        `,
+        [
+          payload.type,
+          normalizedSlug,
+          payload.title,
+          payload.summary,
+          payload.context || null,
+          JSON.stringify(payload.stack || []),
+          JSON.stringify(payload.impactMetrics || {}),
+          payload.coverImageUrl || null,
+          normalizeRichHtml(payload.detailsHtml || payload.summary),
+          JSON.stringify(payload.externalLinks || []),
+          payload.startDate || null,
+          payload.endDate || null,
+          payload.highlighted ?? false,
+        ]
+      )
+
+      return response.created({ entry: mapPortfolioRow(result.rows[0]) })
+    } catch (error: any) {
+      if (error?.code === '23505') {
+        return response.conflict({ message: 'Un projet utilise deja ce titre ou ce slug.' })
+      }
+      return response.internalServerError({ message: 'Creation du projet impossible.' })
+    }
+  }
+
   async adminUpdate({ request, response, params }: HttpContext) {
     const payload = await request.validateUsing(updatePortfolioEntryValidator)
     const entryId = Number(params.id)
@@ -209,8 +260,12 @@ export default class PortfolioController {
     }
 
     if (payload.slug !== undefined) {
+      const normalizedSlug = slugify(payload.slug)
+      if (normalizedSlug.length < 2) {
+        return response.badRequest({ message: 'Le slug doit contenir au moins 2 caracteres ou chiffres.' })
+      }
       updates.push(`slug = $${index++}`)
-      values.push(slugify(payload.slug))
+      values.push(normalizedSlug)
     }
 
     if (payload.title !== undefined) {
