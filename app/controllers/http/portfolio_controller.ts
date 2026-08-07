@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { sql } from '#services/db_service'
 import { deleteFromS3, extractS3ObjectKeyFromUrl } from '#services/s3_service'
+import { normalizeRichContent } from '#services/rich_content_service'
 import {
   createPortfolioEntryValidator,
   updatePortfolioEntryValidator,
@@ -211,7 +212,7 @@ export default class PortfolioController {
           JSON.stringify(payload.stack || []),
           JSON.stringify(payload.impactMetrics || {}),
           payload.coverImageUrl || null,
-          normalizeRichHtml(payload.detailsHtml || payload.summary),
+          normalizeRichContent(payload.detailsHtml || payload.summary),
           JSON.stringify(payload.externalLinks || []),
           payload.startDate || null,
           payload.endDate || null,
@@ -300,7 +301,7 @@ export default class PortfolioController {
 
     if (payload.detailsHtml !== undefined) {
       updates.push(`details_html = $${index++}`)
-      values.push(normalizeRichHtml(payload.detailsHtml))
+      values.push(normalizeRichContent(payload.detailsHtml))
     }
 
     if (payload.externalLinks !== undefined) {
@@ -413,7 +414,7 @@ function mapPortfolioRow(row: PortfolioRow) {
     stack: row.stack || [],
     impactMetrics: row.impact_metrics || {},
     coverImageUrl: row.cover_image_url,
-    detailsHtml: normalizeRichHtml(row.details_html || fallback),
+    detailsHtml: normalizeRichContent(row.details_html || fallback),
     externalLinks: row.external_links || [],
     startDate: row.start_date,
     endDate: row.end_date,
@@ -508,55 +509,4 @@ function slugify(value: string): string {
     .toLowerCase()
     .replace(/[\s_-]+/g, '-')
     .replace(/^-+|-+$/g, '')
-}
-
-function sanitizeRichHtml(html: string): string {
-  const withoutScript = html.replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
-  return withoutScript
-    .replace(/\son\w+="[^"]*"/gi, '')
-    .replace(/\son\w+='[^']*'/gi, '')
-    .replace(/\son\w+=\S+/gi, '')
-}
-
-function normalizeRichHtml(value: string): string {
-  const input = normalizeLineBreaks(value).trim()
-
-  if (!input) {
-    return ''
-  }
-
-  const hasHtmlTags = /<\/?[a-z][\s\S]*>/i.test(input)
-  const html = hasHtmlTags ? replaceMarkdownLinks(input) : markdownLiteToHtml(input)
-
-  return sanitizeRichHtml(html)
-}
-
-function markdownLiteToHtml(markdown: string): string {
-  const escaped = escapeHtml(markdown)
-  const withLinks = replaceMarkdownLinks(escaped)
-
-  return withLinks
-    .split(/\n{2,}/)
-    .map((block) => `<p>${block.replace(/\n/g, '<br />')}</p>`)
-    .join('')
-}
-
-function replaceMarkdownLinks(value: string): string {
-  return value.replace(
-    /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-    '<a href="$2" target="_blank" rel="noreferrer">$1</a>'
-  )
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
-function normalizeLineBreaks(value: string): string {
-  return value.replace(/\r\n?/g, '\n').replace(/\\n/g, '\n')
 }

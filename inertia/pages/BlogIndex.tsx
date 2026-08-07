@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react'
-import { useEffect, useState } from 'react'
+import { ArrowRight, Clock, Search } from 'lucide-react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { PageShell } from '../components/PageShell'
 import { apiGet } from '../lib/api'
 
@@ -9,67 +10,85 @@ type Post = {
   slug: string
   excerpt: string
   tags: string[]
-  publishedAt: string | null
+  coverImageUrl: string | null
+  publishedAt: string
+  readingMinutes: number
 }
 
 export default function BlogIndex() {
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
+  const [activeTag, setActiveTag] = useState('')
 
   useEffect(() => {
     let active = true
-
     apiGet<{ data: Post[] }>('/api/blog')
-      .then((payload) => {
-        if (!active) return
-        setPosts(payload.data)
-      })
-      .catch(() => {
-        if (!active) return
-        setError('Impossible de charger les articles pour le moment.')
-      })
-      .finally(() => {
-        if (!active) return
-        setLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
+      .then((payload) => active && setPosts(payload.data))
+      .catch(() => active && setError('Impossible de charger les articles pour le moment.'))
+      .finally(() => active && setLoading(false))
+    return () => { active = false }
   }, [])
 
-  if (loading) {
-    return <PageShell>Chargement des articles...</PageShell>
-  }
+  const tags = useMemo(() => [...new Set(posts.flatMap((post) => post.tags))].sort(), [posts])
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    return posts.filter((post) => {
+      if (activeTag && !post.tags.includes(activeTag)) return false
+      return !needle || `${post.title} ${post.excerpt} ${post.tags.join(' ')}`.toLowerCase().includes(needle)
+    })
+  }, [activeTag, posts, query])
 
   return (
     <PageShell>
       <Head title="Blog" />
-      <section className="mb-6 grid gap-3">
-        <h1 className="text-3xl font-semibold text-slate-900">Blog</h1>
-        <p className="max-w-2xl text-slate-600">
-          Des retours d experience concrets: contexte, implementation, arbitrages, resultat.
-        </p>
+      <header className="mb-8 border-b border-slate-200 pb-8">
+        <p className="mb-2 text-sm font-medium uppercase tracking-[0.18em] text-slate-500">Notes & retours d’expérience</p>
+        <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Ce que j’apprends en construisant.</h1>
+        <p className="mt-4 max-w-2xl text-lg leading-8 text-slate-600">Développement, architecture, produit et production broadcast — avec les décisions, les erreurs et les résultats.</p>
+      </header>
+
+      <section className="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-white/80 p-4 shadow-sm">
+        <label className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+          <Search className="h-5 w-5 text-slate-400" />
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher un article…" className="min-w-0 flex-1 bg-transparent outline-none" />
+        </label>
+        {tags.length ? <div className="flex flex-wrap gap-2">
+          <TagButton active={!activeTag} onClick={() => setActiveTag('')}>Tous</TagButton>
+          {tags.map((tag) => <TagButton key={tag} active={activeTag === tag} onClick={() => setActiveTag(tag)}>{tag}</TagButton>)}
+        </div> : null}
       </section>
 
+      {loading ? <div className="grid gap-5 md:grid-cols-2">{[1, 2, 3, 4].map((item) => <div key={item} className="h-72 animate-pulse rounded-2xl bg-slate-200/70" />)}</div> : null}
       {error ? <p className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-700">{error}</p> : null}
 
-      <ul className="grid gap-4">
-        {posts.map((post) => (
-          <li key={post.id} className="rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-sm">
-            <h2 className="text-xl font-medium text-slate-900">{post.title}</h2>
-            <p className="mt-2 text-slate-600">{post.excerpt}</p>
-            <p className="mt-2 text-xs uppercase tracking-wide text-slate-500">
-              {post.tags.join(' · ')}
-              {post.publishedAt ? ` · ${new Date(post.publishedAt).toLocaleDateString('fr-FR')}` : ''}
-            </p>
-              <Link className="dark-action mt-3 inline-flex rounded-full bg-slate-900 px-3 py-1.5 text-sm text-slate-50" href={`/blog/${post.slug}`}>
-              Lire l article
-            </Link>
-          </li>
+      {!loading && !error ? <div className="grid gap-6 md:grid-cols-2">
+        {filtered.map((post, index) => (
+          <article key={post.id} className={`group overflow-hidden rounded-2xl border border-slate-200 bg-white/90 shadow-sm transition hover:-translate-y-1 hover:shadow-lg ${index === 0 && !query && !activeTag ? 'md:col-span-2 md:grid md:grid-cols-2' : ''}`}>
+            {post.coverImageUrl ? <Link href={`/blog/${post.slug}`} className="block overflow-hidden bg-slate-100"><img src={post.coverImageUrl} alt="" loading="lazy" className="aspect-[16/9] h-full w-full object-cover transition duration-500 group-hover:scale-[1.025]" /></Link> : <div className="aspect-[16/9] bg-gradient-to-br from-cyan-100 via-slate-100 to-emerald-100" />}
+            <div className="flex flex-col p-6">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time><span>•</span><span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {post.readingMinutes} min</span>
+              </div>
+              <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950"><Link href={`/blog/${post.slug}`}>{post.title}</Link></h2>
+              <p className="mt-3 line-clamp-3 leading-7 text-slate-600">{post.excerpt}</p>
+              <div className="mt-4 flex flex-wrap gap-2">{post.tags.map((tag) => <span key={tag} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{tag}</span>)}</div>
+              <Link href={`/blog/${post.slug}`} className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-slate-900">Lire l’article <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></Link>
+            </div>
+          </article>
         ))}
-      </ul>
+      </div> : null}
+
+      {!loading && !error && filtered.length === 0 ? <p className="rounded-2xl border border-slate-200 bg-white/80 p-8 text-center text-slate-600">Aucun article ne correspond à cette recherche.</p> : null}
     </PageShell>
   )
+}
+
+function TagButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+  return <button type="button" aria-pressed={active} onClick={onClick} className={`rounded-full border px-3 py-1.5 text-sm transition ${active ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'}`}>{children}</button>
+}
+
+function formatDate(value: string): string {
+  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value))
 }

@@ -2,37 +2,15 @@ import {
   useEffect,
   useRef,
   useState,
-  type ClipboardEvent,
   type ChangeEvent,
-  type ComponentType,
-  type DragEvent,
   type FormEvent,
-  type KeyboardEvent,
-  type MouseEvent,
 } from 'react'
 import {
-  Bold,
-  Code2,
-  Eraser,
-  FolderOpen,
-  Heading2,
-  Heading3,
-  ImagePlus,
-  Italic,
-  Link2,
-  List,
-  ListOrdered,
-  LoaderCircle,
-  Minus,
-  Pilcrow,
-  Quote,
-  Redo2,
   Plus,
-  Underline,
-  Undo2,
-  Upload,
 } from 'lucide-react'
 import { AdminShell } from '../components/AdminShell'
+import { RichTextEditor } from '../components/RichTextEditor'
+import type { RichImage } from '../lib/blog_editor_extensions'
 import { ApiError, apiGet, apiSend, apiSendForm } from '../lib/api'
 
 type LinkItem = { label: string; url: string }
@@ -66,15 +44,6 @@ type S3NodesResponse = {
   prefix: string
   folders: Array<{ key: string; name: string }>
   files: S3File[]
-}
-
-type ToolbarButtonProps = {
-  label: string
-  icon: ComponentType<{ className?: string }>
-  onMouseDown: (event: MouseEvent<HTMLButtonElement>) => void
-  onClick: () => void
-  disabled?: boolean
-  iconClassName?: string
 }
 
 function linksToText(items: LinkItem[]): string {
@@ -142,7 +111,6 @@ export default function AdminPortfolio() {
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [highlighted, setHighlighted] = useState(false)
-  const [uploadingImage, setUploadingImage] = useState(false)
   const [linkModalOpen, setLinkModalOpen] = useState(false)
   const [linkText, setLinkText] = useState('')
   const [linkUrl, setLinkUrl] = useState('')
@@ -161,8 +129,8 @@ export default function AdminPortfolio() {
   const [slugTouched, setSlugTouched] = useState(false)
 
   const editorRef = useRef<HTMLDivElement | null>(null)
-  const imageInputRef = useRef<HTMLInputElement | null>(null)
   const savedSelectionRef = useRef<Range | null>(null)
+  const insertRichImageRef = useRef<((image: RichImage) => void) | null>(null)
 
   useEffect(() => {
     let active = true
@@ -240,11 +208,6 @@ export default function AdminPortfolio() {
     if (isCreating && !slugTouched) setSlug(slugifyForInput(value))
   }
 
-  function preventToolbarMouseDown(event: MouseEvent<HTMLButtonElement>) {
-    event.preventDefault()
-    captureEditorSelection()
-  }
-
   async function loadS3Library(prefix: string) {
     const normalizedPrefix = normalizePrefix(prefix)
     setS3LibraryPrefix(normalizedPrefix)
@@ -268,7 +231,6 @@ export default function AdminPortfolio() {
       setStatus('Renseigne un titre avant d’ouvrir la bibliotheque S3.')
       return
     }
-    captureEditorSelection()
     setS3LibraryOpen(true)
     void loadS3Library(`portfolio/${sanitizeKeySegment(slug || selected?.slug || '')}`)
   }
@@ -277,7 +239,8 @@ export default function AdminPortfolio() {
     const alt = window.prompt('Texte alternatif (alt)') || file.key.split('/').pop() || 'image'
     const creditUrl = file.url
     const creditLabel = `S3 / ${file.key}`
-    insertHtml(buildImageFigureHtml(file.url, alt, creditUrl, creditLabel, 's3'))
+    insertRichImageRef.current?.({ src: file.url, alt, creditUrl, creditLabel, sourceType: 's3' })
+    insertRichImageRef.current = null
     setStatus('Image S3 inseree depuis la bibliotheque.')
     setS3LibraryOpen(false)
     setS3LibraryError('')
@@ -287,77 +250,10 @@ export default function AdminPortfolio() {
     void loadS3Library(s3LibraryPrefix)
   }
 
-  function runCommand(command: string, value?: string) {
-    if (!editorRef.current) return
-    restoreEditorSelection()
-    editorRef.current.focus()
-    document.execCommand(command, false, value)
-    setDetailsHtml(editorRef.current.innerHTML)
-    captureEditorSelection()
-  }
-
-  function insertHorizontalRule() {
-    insertHtml('<hr />')
-  }
-
-  function clearFormatting() {
-    runCommand('removeFormat')
-    runCommand('unlink')
-  }
-
-  function setParagraphFormat(tagName: 'p' | 'h2' | 'h3' | 'blockquote' | 'pre') {
-    runCommand('formatBlock', `<${tagName}>`)
-  }
-
-  function updateDetailsHtml() {
-    if (!editorRef.current) return
-    setDetailsHtml(editorRef.current.innerHTML)
-    captureEditorSelection()
-  }
-
   function focusEditor() {
     if (!editorRef.current) return
     editorRef.current.focus()
     captureEditorSelection()
-  }
-
-  function onEditorPaste(event: ClipboardEvent<HTMLDivElement>) {
-    event.preventDefault()
-    const text = event.clipboardData.getData('text/plain')
-    document.execCommand('insertText', false, text)
-    updateDetailsHtml()
-  }
-
-  function onEditorKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== 'Tab') return
-    event.preventDefault()
-    document.execCommand('insertHTML', false, '&emsp;')
-    updateDetailsHtml()
-  }
-
-  function onEditorDrop(event: DragEvent<HTMLDivElement>) {
-    event.preventDefault()
-  }
-
-  function onEditorDragOver(event: DragEvent<HTMLDivElement>) {
-    event.preventDefault()
-  }
-
-  function onEditorMouseUp() {
-    captureEditorSelection()
-  }
-
-  function onEditorKeyUp() {
-    captureEditorSelection()
-  }
-
-  function onEditorBlur() {
-    if (!editorRef.current) return
-    setDetailsHtml(editorRef.current.innerHTML)
-  }
-
-  function onEditorInput(event: FormEvent<HTMLDivElement>) {
-    setDetailsHtml((event.target as HTMLDivElement).innerHTML)
   }
 
   function onS3LibraryPrefixChange(value: string) {
@@ -402,14 +298,6 @@ export default function AdminPortfolio() {
     return /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(key)
   }
 
-  function addLink() {
-    const selectedText = captureEditorSelection()
-    setLinkText(selectedText)
-    setLinkUrl('')
-    setLinkError('')
-    setLinkModalOpen(true)
-  }
-
   function insertHtml(html: string) {
     if (!editorRef.current) return
     restoreEditorSelection()
@@ -419,55 +307,21 @@ export default function AdminPortfolio() {
     savedSelectionRef.current = null
   }
 
-  function addExternalImage() {
-    captureEditorSelection()
-    setExternalImageUrl('')
-    setExternalCreditText('')
-    setExternalCreditUrl('')
-    setImageError('')
-    setImageModalOpen(true)
+  async function uploadPortfolioImage(file: File): Promise<string> {
+    if (!slug && !selected) throw new Error('Renseigne un titre avant d’envoyer une image.')
+    const body = new FormData()
+    body.set('file', file)
+    body.set('prefix', `portfolio/${sanitizeKeySegment(slug || selected?.slug || '')}`)
+    const response = await apiSendForm<{ data: { key: string; url: string } }>(
+      '/api/admin/s3/upload', 'POST', body
+    )
+    setStatus(`Image envoyée sur S3 : ${response.data.key}`)
+    return response.data.url
   }
 
-  function triggerS3ImagePicker() {
-    imageInputRef.current?.click()
-  }
-
-  async function onS3ImagePicked(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    if (!file) return
-    if (!slug && !selected) {
-      setStatus('Renseigne un titre avant d’envoyer une image.')
-      return
-    }
-
-    setUploadingImage(true)
-    setStatus('')
-
-    try {
-      const body = new FormData()
-      body.set('file', file)
-      body.set('prefix', `portfolio/${sanitizeKeySegment(slug || selected?.slug || '')}`)
-
-      const response = await apiSendForm<{ data: { key: string; url: string } }>(
-        '/api/admin/s3/upload',
-        'POST',
-        body
-      )
-
-      const alt = window.prompt('Texte alternatif (alt)') || file.name
-      const creditUrl = response.data.url
-      const creditLabel = `S3 / ${response.data.key}`
-
-      insertHtml(buildImageFigureHtml(response.data.url, alt, creditUrl, creditLabel, 's3'))
-      setStatus('Image envoyee sur S3 et inseree.')
-    } catch {
-      setStatus('Upload image S3 impossible.')
-    } finally {
-      setUploadingImage(false)
-      if (imageInputRef.current) {
-        imageInputRef.current.value = ''
-      }
-    }
+  function browsePortfolioImages(insert: (image: RichImage) => void) {
+    insertRichImageRef.current = insert
+    openS3Library()
   }
 
   function submitLinkModal(event: FormEvent<HTMLFormElement>) {
@@ -555,7 +409,7 @@ export default function AdminPortfolio() {
 
     setSubmitting(true)
     setStatus('')
-    const currentDetailsHtml = editorRef.current?.innerHTML || detailsHtml
+    const currentDetailsHtml = detailsHtml
 
     try {
       const body = {
@@ -793,131 +647,13 @@ export default function AdminPortfolio() {
 
               <div className="grid gap-2">
                 <span className="text-sm text-slate-700">Contenu riche</span>
-                <div className="grid gap-2 rounded-xl border border-slate-300 bg-slate-50 p-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">
-                      <ToolbarButton
-                        label="Gras"
-                        icon={Bold}
-                        onMouseDown={preventToolbarMouseDown}
-                        onClick={() => runCommand('bold')}
-                      />
-                      <ToolbarButton
-                        label="Italique"
-                        icon={Italic}
-                        onMouseDown={preventToolbarMouseDown}
-                        onClick={() => runCommand('italic')}
-                      />
-                      <ToolbarButton
-                        label="Souligne"
-                        icon={Underline}
-                        onMouseDown={preventToolbarMouseDown}
-                        onClick={() => runCommand('underline')}
-                      />
-                      <ToolbarButton
-                        label="Lien"
-                        icon={Link2}
-                        onMouseDown={preventToolbarMouseDown}
-                        onClick={addLink}
-                      />
-                      <ToolbarButton
-                        label="Nettoyer format"
-                        icon={Eraser}
-                        onMouseDown={preventToolbarMouseDown}
-                        onClick={clearFormatting}
-                      />
-                    </div>
-
-                    <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">
-                      <ToolbarButton
-                        label="Liste a puces"
-                        icon={List}
-                        onMouseDown={preventToolbarMouseDown}
-                        onClick={() => runCommand('insertUnorderedList')}
-                      />
-                      <ToolbarButton
-                        label="Liste numerotee"
-                        icon={ListOrdered}
-                        onMouseDown={preventToolbarMouseDown}
-                        onClick={() => runCommand('insertOrderedList')}
-                      />
-                      <ToolbarButton
-                        label="Titre H2"
-                        icon={Heading2}
-                        onMouseDown={preventToolbarMouseDown}
-                        onClick={() => setParagraphFormat('h2')}
-                      />
-                      <ToolbarButton
-                        label="Titre H3"
-                        icon={Heading3}
-                        onMouseDown={preventToolbarMouseDown}
-                        onClick={() => setParagraphFormat('h3')}
-                      />
-                      <ToolbarButton
-                        label="Paragraphe"
-                        icon={Pilcrow}
-                        onMouseDown={preventToolbarMouseDown}
-                        onClick={() => setParagraphFormat('p')}
-                      />
-                      <ToolbarButton
-                        label="Citation"
-                        icon={Quote}
-                        onMouseDown={preventToolbarMouseDown}
-                        onClick={() => setParagraphFormat('blockquote')}
-                      />
-                      <ToolbarButton
-                        label="Bloc code"
-                        icon={Code2}
-                        onMouseDown={preventToolbarMouseDown}
-                        onClick={() => setParagraphFormat('pre')}
-                      />
-                      <ToolbarButton
-                        label="Separateur horizontal"
-                        icon={Minus}
-                        onMouseDown={preventToolbarMouseDown}
-                        onClick={insertHorizontalRule}
-                      />
-                    </div>
-
-                    <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">
-                      <ToolbarButton
-                        label="Annuler"
-                        icon={Undo2}
-                        onMouseDown={preventToolbarMouseDown}
-                        onClick={() => runCommand('undo')}
-                      />
-                      <ToolbarButton
-                        label="Retablir"
-                        icon={Redo2}
-                        onMouseDown={preventToolbarMouseDown}
-                        onClick={() => runCommand('redo')}
-                      />
-                    </div>
-
-                    <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">
-                      <ToolbarButton
-                        label={uploadingImage ? 'Upload S3 en cours' : 'Uploader une image sur S3'}
-                        icon={uploadingImage ? LoaderCircle : Upload}
-                        iconClassName={uploadingImage ? 'h-4 w-4 animate-spin' : 'h-4 w-4'}
-                        onMouseDown={preventToolbarMouseDown}
-                        onClick={triggerS3ImagePicker}
-                        disabled={uploadingImage}
-                      />
-                      <ToolbarButton
-                        label="Bibliotheque d images S3"
-                        icon={FolderOpen}
-                        onMouseDown={preventToolbarMouseDown}
-                        onClick={openS3Library}
-                      />
-                      <ToolbarButton
-                        label="Inserer image externe avec credit"
-                        icon={ImagePlus}
-                        onMouseDown={preventToolbarMouseDown}
-                        onClick={addExternalImage}
-                      />
-                    </div>
-                  </div>
-                </div>
+                <RichTextEditor
+                  key={selectedId ?? 'new'}
+                  value={detailsHtml}
+                  onChange={setDetailsHtml}
+                  onUploadImage={uploadPortfolioImage}
+                  onBrowseImages={browsePortfolioImages}
+                />
                 <label className="flex items-center gap-2 text-xs text-slate-600">
                   <input
                     type="checkbox"
@@ -926,28 +662,6 @@ export default function AdminPortfolio() {
                   />
                   Supprimer automatiquement les images S3 retirees du contenu
                 </label>
-                <input
-                  ref={imageInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={onS3ImagePicked}
-                />
-                <div
-                  ref={editorRef}
-                  contentEditable
-                  suppressContentEditableWarning
-                  onFocus={focusEditor}
-                  onInput={onEditorInput}
-                  onBlur={onEditorBlur}
-                  onKeyUp={onEditorKeyUp}
-                  onMouseUp={onEditorMouseUp}
-                  onPaste={onEditorPaste}
-                  onKeyDown={onEditorKeyDown}
-                  onDrop={onEditorDrop}
-                  onDragOver={onEditorDragOver}
-                  className="min-h-[320px] rounded-xl border border-slate-300 px-3 py-2"
-                />
               </div>
 
               <button
@@ -1157,29 +871,6 @@ export default function AdminPortfolio() {
         </div>
       ) : null}
     </AdminShell>
-  )
-}
-
-function ToolbarButton({
-  label,
-  icon: Icon,
-  onMouseDown,
-  onClick,
-  disabled,
-  iconClassName,
-}: ToolbarButtonProps) {
-  return (
-    <button
-      type="button"
-      className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
-      title={label}
-      aria-label={label}
-      onMouseDown={onMouseDown}
-      onClick={onClick}
-      disabled={disabled}
-    >
-      <Icon className={iconClassName || 'h-4 w-4'} />
-    </button>
   )
 }
 

@@ -1,10 +1,12 @@
 import { defineConfig } from '@adonisjs/core/app'
+import { FsLoader } from '@adonisjs/ace'
 
 export default defineConfig({
   commands: [
     () => import('@adonisjs/core/commands'),
     () => import('@adonisjs/lucid/commands'),
     () => import('@adonisjs/inertia/commands'),
+    async () => new FsLoader('./commands'),
   ],
 
   providers: [

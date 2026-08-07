@@ -8,12 +8,14 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
 export class BlogPostSchema extends BaseModel {
-  static $columns = ['behanceUrl', 'content', 'createdAt', 'excerpt', 'id', 'publishedAt', 'slug', 'tags', 'title', 'updatedAt'] as const
+  static $columns = ['behanceUrl', 'content', 'coverImageUrl', 'createdAt', 'excerpt', 'id', 'publishedAt', 'slug', 'tags', 'title', 'updatedAt'] as const
   $columns = BlogPostSchema.$columns
   @column()
   declare behanceUrl: string | null
   @column()
   declare content: string
+  @column()
+  declare coverImageUrl: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
