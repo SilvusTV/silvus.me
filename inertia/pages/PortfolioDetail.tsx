@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react'
 import { PageShell } from '../components/PageShell'
 import { SeoHead } from '../components/SeoHead'
 import { SITE_URL, breadcrumbJsonLd, personJsonLd, trimDescription } from '../lib/seo'
+import { responsiveImageProps } from '../lib/responsive_images'
 
 type LinkItem = { label: string; url: string }
 
@@ -65,7 +66,7 @@ export default function PortfolioDetail({ entry }: { entry: Entry }) {
         <header className="relative">
           {entry.coverImageUrl ? (
             <img
-              src={entry.coverImageUrl}
+              {...responsiveImageProps(entry.coverImageUrl, '100vw')}
               alt={`Illustration de l’étude de cas ${entry.title}`}
               fetchPriority="high"
               decoding="async"

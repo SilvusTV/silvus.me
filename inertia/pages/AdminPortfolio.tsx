@@ -218,7 +218,7 @@ export default function AdminPortfolio() {
       const payload = await apiGet<S3NodesResponse>(
         `/api/admin/s3/objects?prefix=${encodeURIComponent(normalizedPrefix)}`
       )
-      setS3LibraryFiles(payload.files.filter((file) => isImageFile(file.key)))
+      setS3LibraryFiles(collapseResponsiveImageFamilies(payload.files.filter((file) => isImageFile(file.key))))
     } catch {
       setS3LibraryError('Impossible de charger les images S3.')
     } finally {
@@ -886,6 +886,29 @@ function buildImageFigureHtml(
   )}" alt="${escapeHtmlAttr(alt)}" /><figcaption class="portfolio-media-credit"><a href="${escapeHtmlAttr(
     creditUrl
   )}" target="_blank" rel="noreferrer">Credit: ${escapeHtmlText(creditLabel)}</a></figcaption></figure>`
+}
+
+/** Shows one selectable (largest) file per responsive family instead of every generated width. */
+function collapseResponsiveImageFamilies(files: S3File[]): S3File[] {
+  const families = new Map<string, { file: S3File; width: number }>()
+  for (const file of files) {
+    const match = file.key.match(/^(.*\/)?(\d+)w-([^/]+)\.webp$/i)
+    if (!match) continue
+    const identity = `${match[1] || ''}${match[3].toLowerCase()}`
+    const width = Number(match[2])
+    const current = families.get(identity)
+    if (!current || width > current.width) families.set(identity, { file, width })
+  }
+
+  const sources = files.filter((file) => {
+    if (/(?:^|\/)\d+w-[^/]+\.webp$/i.test(file.key)) return false
+    const slash = file.key.lastIndexOf('/')
+    const directory = slash >= 0 ? file.key.slice(0, slash + 1) : ''
+    const name = (slash >= 0 ? file.key.slice(slash + 1) : file.key).replace(/\.[^.]+$/, '').toLowerCase()
+    return !families.has(`${directory}${name}`)
+  })
+  return [...sources, ...[...families.values()].map(({ file }) => file)]
+    .sort((left, right) => left.key.localeCompare(right.key))
 }
 
 function escapeHtmlAttr(value: string): string {

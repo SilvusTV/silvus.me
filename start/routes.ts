@@ -55,6 +55,7 @@ router
 
     router.get('/api/admin/s3/objects', [AdminS3Controller, 'index'])
     router.post('/api/admin/s3/upload', [AdminS3Controller, 'upload'])
+    router.post('/api/admin/s3/optimize', [AdminS3Controller, 'optimize'])
     router.post('/api/admin/s3/delete', [AdminS3Controller, 'destroy'])
   })
   .use(middleware.adminAuth())
