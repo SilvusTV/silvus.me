@@ -29,7 +29,7 @@ export function sanitizeRichHtml(html: string): string {
       'tbody', 'tfoot', 'tr', 'th', 'td', 'div', 'span', 'iframe',
     ],
     allowedAttributes: {
-      a: ['href', 'target', 'rel', 'title'], img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
+      a: ['href', 'target', 'rel', 'title'], img: ['src', 'srcset', 'sizes', 'alt', 'title', 'width', 'height', 'loading', 'decoding'],
       figure: ['class', 'data-source-type'], figcaption: ['class'],
       iframe: ['src', 'width', 'height', 'allowfullscreen', 'allow', 'title', 'frameborder'],
       div: ['data-youtube-video', 'class'], '*': ['class', 'style'],
@@ -41,7 +41,7 @@ export function sanitizeRichHtml(html: string): string {
     allowedStyles: { '*': { 'text-align': [/^left$/, /^center$/, /^right$/, /^justify$/] } },
     transformTags: {
       a: (_tag, attrs) => ({ tagName: 'a', attribs: { ...attrs, ...(attrs.target === '_blank' ? { rel: 'noopener noreferrer' } : {}) } }),
-      img: (_tag, attrs) => ({ tagName: 'img', attribs: { ...attrs, loading: 'lazy' } }),
+      img: (_tag, attrs) => ({ tagName: 'img', attribs: { ...attrs, loading: 'lazy', decoding: 'async' } }),
     },
     exclusiveFilter: (frame) => frame.tag === 'iframe' && !frame.attribs.src,
   }).trim()

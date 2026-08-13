@@ -21,6 +21,28 @@ npm run lint
 npm run typecheck
 ```
 
+### Optimisation des images S3
+
+Les images envoyées depuis l’administration sont converties en WebP et déclinées en largeurs
+`320w-`, `640w-`, `960w-`, `1280w-`, `1600w-` et `1920w-` (sans agrandissement).
+
+```bash
+# Vérifier ce qui sera traité
+node ace.js images:optimize-s3 --dry-run
+
+# Optimiser toutes les images historiques
+node ace.js images:optimize-s3
+
+# Limiter le traitement à un dossier
+node ace.js images:optimize-s3 --prefix=portfolio/
+
+# Supprimer les originaux uniquement après conversion réussie
+node ace.js images:optimize-s3 --delete-originals
+```
+
+Sans `--delete-originals`, les fichiers sources sont conservés. C’est le mode recommandé pour le
+premier passage afin de contrôler les références historiques avant nettoyage.
+
 ## Migrations (Adonis Lucid)
 
 Les tables sont definies avec des migrations Lucid TypeScript dans `database/migrations`.

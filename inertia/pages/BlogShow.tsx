@@ -3,6 +3,7 @@ import { ArrowLeft, Clock, ExternalLink } from 'lucide-react'
 import { PageShell } from '../components/PageShell'
 import { SeoHead } from '../components/SeoHead'
 import { SITE_URL, breadcrumbJsonLd, personJsonLd, trimDescription } from '../lib/seo'
+import { responsiveImageProps } from '../lib/responsive_images'
 
 type Post = {
   id: number
@@ -66,7 +67,7 @@ export default function BlogShow({ post }: { post: Post }) {
           <div className="mt-5 flex items-center justify-center gap-3 text-sm text-slate-500"><time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time><span>•</span><span className="flex items-center gap-1"><Clock className="h-4 w-4" /> {post.readingMinutes} min de lecture</span></div>
         </header>
 
-        {post.coverImageUrl ? <figure className="mx-auto mt-10 max-w-5xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm"><img src={post.coverImageUrl} alt={`Illustration de l’article ${post.title}`} fetchPriority="high" decoding="async" className="max-h-[620px] w-full object-cover" /></figure> : null}
+        {post.coverImageUrl ? <figure className="mx-auto mt-10 max-w-5xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm"><img {...responsiveImageProps(post.coverImageUrl, '(max-width: 1024px) 100vw, 1024px')} alt={`Illustration de l’article ${post.title}`} fetchPriority="high" decoding="async" className="max-h-[620px] w-full object-cover" /></figure> : null}
 
         <div className="mx-auto mt-12 max-w-3xl rounded-3xl border border-slate-200 bg-white/90 px-6 py-8 shadow-sm sm:px-10 sm:py-12">
           <div className="blog-rich" dangerouslySetInnerHTML={{ __html: post.content }} />

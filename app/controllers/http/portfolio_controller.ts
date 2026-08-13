@@ -1,6 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { sql } from '#services/db_service'
-import { deleteFromS3, extractS3ObjectKeyFromUrl } from '#services/s3_service'
+import { deleteS3ImageFamily, extractS3ObjectKeyFromUrl } from '#services/s3_service'
 import { normalizeRichContent } from '#services/rich_content_service'
 import {
   createPortfolioEntryValidator,
@@ -415,7 +415,7 @@ async function cleanupRemovedPortfolioS3Assets(
     return
   }
 
-  await Promise.allSettled(deletableKeys.map((key) => deleteFromS3(key)))
+  await Promise.allSettled(deletableKeys.map((key) => deleteS3ImageFamily(key)))
 }
 
 async function collectPortfolioS3KeysFromOtherEntries(entryId: number): Promise<Set<string>> {

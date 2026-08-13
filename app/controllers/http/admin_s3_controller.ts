@@ -1,6 +1,9 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { readFile } from 'node:fs/promises'
-import { buildStorageKey, deleteFromS3, listS3Nodes, uploadToS3 } from '#services/s3_service'
+import {
+  buildStorageKey, deleteS3ImageFamily, getS3Object, isOptimizableImageKey, listS3Nodes,
+  uploadResponsiveImage, uploadToS3,
+} from '#services/s3_service'
 
 export default class AdminS3Controller {
   async index({ request, response }: HttpContext) {
@@ -40,16 +43,34 @@ export default class AdminS3Controller {
     try {
       const buffer = await readFile(file.tmpPath)
       const contentType = file.type && file.subtype ? `${file.type}/${file.subtype}` : undefined
-      const uploaded = await uploadToS3(objectKey, buffer, contentType)
+      const optimizeImage = request.input('optimizeImage', 'true') !== 'false'
+      const uploaded = optimizeImage && isOptimizableImageKey(objectKey)
+        ? await uploadResponsiveImage(objectKey, buffer)
+        : await uploadToS3(objectKey, buffer, contentType)
 
       return response.created({
         data: {
           ...uploaded,
-          size: file.size,
+          ...('size' in uploaded ? {} : { size: file.size }),
         },
       })
     } catch {
       return response.internalServerError({ message: 'Upload vers S3 impossible.' })
+    }
+  }
+
+  async optimize({ request, response }: HttpContext) {
+    const key = request.input('key')
+    if (typeof key !== 'string' || !isOptimizableImageKey(key)) {
+      return response.badRequest({ message: 'Choisis une image raster source non optimisee.' })
+    }
+
+    try {
+      const buffer = await getS3Object(key)
+      const optimized = await uploadResponsiveImage(key, buffer)
+      return response.ok({ data: optimized })
+    } catch {
+      return response.internalServerError({ message: 'Optimisation de l image impossible.' })
     }
   }
 
@@ -60,7 +81,7 @@ export default class AdminS3Controller {
     }
 
     try {
-      await deleteFromS3(key)
+      await deleteS3ImageFamily(key)
       return response.ok({ deleted: true })
     } catch {
       return response.internalServerError({ message: 'Suppression S3 impossible.' })

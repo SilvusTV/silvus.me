@@ -6,6 +6,7 @@ import Highlight from '@tiptap/extension-highlight'
 import Youtube from '@tiptap/extension-youtube'
 import { Placeholder } from '@tiptap/extensions'
 import { mergeAttributes, Node } from '@tiptap/core'
+import { responsiveImageProps } from './responsive_images'
 
 export type RichImage = {
   src: string
@@ -47,9 +48,24 @@ export const PortfolioMedia = Node.create({
       ? ['figcaption', { class: 'portfolio-media-credit' },
           ['a', { href: HTMLAttributes.creditUrl || HTMLAttributes.src, target: '_blank', rel: 'noopener noreferrer' }, HTMLAttributes.creditLabel]]
       : null
-    const children: any[] = [['img', { src: HTMLAttributes.src, alt: HTMLAttributes.alt || '', loading: 'lazy' }]]
+    const { srcSet, ...responsive } = responsiveImageProps(HTMLAttributes.src)
+    const children: any[] = [['img', {
+      ...responsive, srcset: srcSet, alt: HTMLAttributes.alt || '', loading: 'lazy', decoding: 'async',
+    }]]
     if (caption) children.push(caption)
     return ['figure', mergeAttributes({ class: 'portfolio-media', 'data-source-type': HTMLAttributes.sourceType }), ...children]
+  },
+})
+
+const ResponsiveEditorImage = Image.extend({
+  renderHTML({ HTMLAttributes }) {
+    const { srcSet, ...responsive } = responsiveImageProps(HTMLAttributes.src)
+    return ['img', mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, {
+      ...responsive,
+      srcset: srcSet,
+      loading: 'lazy',
+      decoding: 'async',
+    })]
   },
 })
 
@@ -57,7 +73,7 @@ export function createBlogEditorExtensions() {
   return [
     StarterKit.configure({ heading: { levels: [2, 3, 4] } }),
     PortfolioMedia,
-    Image.configure({ HTMLAttributes: { class: 'blog-content-image' } }),
+    ResponsiveEditorImage.configure({ HTMLAttributes: { class: 'blog-content-image' } }),
     TableKit.configure({ table: { resizable: true } }),
     TextAlign.configure({ types: ['heading', 'paragraph'] }),
     Highlight.configure({ multicolor: false }),

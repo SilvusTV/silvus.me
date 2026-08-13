@@ -13,6 +13,7 @@ type S3File = {
   etag: string
   lastModified: string | null
   url: string
+  variants?: Array<{ key: string; url: string; width: number; height: number; size: number }>
 }
 
 type S3NodesResponse = {
@@ -52,6 +53,8 @@ export default function AdminS3() {
   const [status, setStatus] = useState('')
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
+  const [optimizeUploads, setOptimizeUploads] = useState(true)
+  const [optimizingKey, setOptimizingKey] = useState<string | null>(null)
 
   async function loadNodes(targetPrefix = currentPrefix) {
     setLoading(true)
@@ -95,6 +98,7 @@ export default function AdminS3() {
     try {
       const body = new FormData()
       body.set('file', file)
+      body.set('optimizeImage', String(optimizeUploads))
 
       const targetPrefix = normalizePrefix(uploadPrefix.trim() || currentPrefix)
       if (targetPrefix) {
@@ -103,12 +107,28 @@ export default function AdminS3() {
 
       await apiSendForm<{ data: S3File }>('/api/admin/s3/upload', 'POST', body)
       formElement.reset()
-      setStatus('Envoi terminé.')
+      setStatus(optimizeUploads && file.type.startsWith('image/')
+        ? 'Image convertie en WebP et variantes responsives générées.'
+        : 'Envoi terminé.')
       await loadNodes(currentPrefix)
     } catch {
       setStatus('Échec de l\'envoi.')
     } finally {
       setUploading(false)
+    }
+  }
+
+  async function optimizeExistingImage(key: string) {
+    setOptimizingKey(key)
+    setStatus('Optimisation en cours...')
+    try {
+      const result = await apiSend<{ data: S3File }>('/api/admin/s3/optimize', 'POST', { key })
+      setStatus(`Optimisation terminée : ${result.data.variants?.length || 0} variante(s) WebP créées.`)
+      await loadNodes(currentPrefix)
+    } catch {
+      setStatus('Optimisation impossible pour cette image.')
+    } finally {
+      setOptimizingKey(null)
     }
   }
 
@@ -181,6 +201,14 @@ export default function AdminS3() {
           >
             {uploading ? 'Envoi...' : 'Envoyer'}
           </button>
+          <label className="flex items-center gap-2 text-sm text-slate-700 md:col-span-2">
+            <input
+              type="checkbox"
+              checked={optimizeUploads}
+              onChange={(event) => setOptimizeUploads(event.target.checked)}
+            />
+            Convertir automatiquement les images en WebP (320, 640, 960, 1280, 1600 et 1920 px)
+          </label>
         </form>
       </section>
 
@@ -279,6 +307,18 @@ export default function AdminS3() {
                     >
                       <CopyIcon />
                     </button>
+
+                    {isOptimizableImage(item.key) ? (
+                      <button
+                        type="button"
+                        disabled={optimizingKey === item.key}
+                        onClick={() => optimizeExistingImage(item.key)}
+                        title="Créer les variantes WebP responsives"
+                        className="rounded-full border border-emerald-300 px-3 py-2 text-xs font-medium text-emerald-800 hover:bg-emerald-50 disabled:opacity-50"
+                      >
+                        {optimizingKey === item.key ? 'Optimisation…' : 'WebP responsive'}
+                      </button>
+                    ) : null}
 
                     <button
                       type="button"
@@ -382,6 +422,10 @@ function formatRelativeKey(key: string, prefix: string): string {
   }
 
   return key
+}
+
+function isOptimizableImage(key: string): boolean {
+  return /\.(?:jpe?g|png|webp|avif|tiff?)$/i.test(key) && !/(?:^|\/)\d+w-[^/]+\.webp$/i.test(key)
 }
 
 function FolderIcon() {
