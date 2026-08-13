@@ -4,7 +4,8 @@ import type { PropsWithChildren } from 'react'
 const links = [
   { href: '/', label: 'Intro' },
   { href: '/portfolio', label: 'Portfolio' },
-  { href: '/journey', label: 'Parcours' },
+  { href: '/services', label: 'Services' },
+  { href: '/parcours', label: 'Parcours' },
   { href: '/blog', label: 'Blog' },
   { href: '/contact', label: 'Contact' }
 ]
@@ -16,9 +17,9 @@ export function PageShell({ children }: PropsWithChildren) {
     <main className="mx-auto max-w-5xl px-5 pb-16 pt-8">
       <header className="mb-10 rounded-2xl border border-slate-200/80 bg-white/85 px-5 py-4 shadow-sm backdrop-blur">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <strong className="font-mono text-sm uppercase tracking-[0.2em] text-slate-600">
+          <Link href="/" aria-label="Accueil Silvus" className="font-mono text-sm font-bold uppercase tracking-[0.2em] text-slate-600">
             silvus.me
-          </strong>
+          </Link>
           <nav className="flex flex-wrap gap-2 text-sm">
           {links.map((item) => (
             <Link

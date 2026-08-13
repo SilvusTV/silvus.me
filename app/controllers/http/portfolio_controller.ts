@@ -7,7 +7,7 @@ import {
   updatePortfolioEntryValidator,
 } from '#validators/portfolio_entry_validator'
 
-const journey = {
+export const journey = {
   educationSummary: {
     school: 'ESGI Aix-en-Provence',
     currentLevel: 'Master 1',
@@ -74,32 +74,7 @@ const journey = {
 export default class PortfolioController {
   async index({ response }: HttpContext) {
     try {
-
-      const result = await sql<PortfolioRow>(
-        `
-        select
-          id,
-          type,
-          slug,
-          title,
-          summary,
-          context,
-          stack,
-          impact_metrics,
-          cover_image_url,
-          details_html,
-          external_links,
-          start_date::text,
-          end_date::text,
-          highlighted
-        from portfolio_entries
-        order by highlighted desc, sort_order asc, start_date desc nulls last
-        `
-      )
-
-      return response.ok({
-        entries: result.rows.map(mapPortfolioRow)
-      })
+      return response.ok({ entries: await getPublicPortfolioEntries() })
     } catch {
       return response.internalServerError({
         message: 'Impossible de charger le portfolio pour le moment.'
@@ -109,38 +84,11 @@ export default class PortfolioController {
 
   async show({ response, params }: HttpContext) {
     try {
-
-      const result = await sql<PortfolioRow>(
-        `
-        select
-          id,
-          type,
-          slug,
-          title,
-          summary,
-          context,
-          stack,
-          impact_metrics,
-          cover_image_url,
-          details_html,
-          external_links,
-          start_date::text,
-          end_date::text,
-          highlighted
-        from portfolio_entries
-        where slug = $1
-        limit 1
-        `,
-        [params.slug]
-      )
-
-      const row = result.rows[0]
-
-      if (!row) {
+      const entry = await getPublicPortfolioEntry(params.slug)
+      if (!entry) {
         return response.notFound({ message: 'Projet introuvable' })
       }
-
-      return response.ok(mapPortfolioRow(row))
+      return response.ok(entry)
     } catch {
       return response.internalServerError({
         message: 'Impossible de charger cette fiche portfolio pour le moment.'
@@ -384,7 +332,7 @@ export default class PortfolioController {
   }
 }
 
-type PortfolioRow = {
+export type PortfolioRow = {
   id: number
   type: 'project' | 'event' | 'experience' | 'skill'
   slug: string
@@ -401,7 +349,7 @@ type PortfolioRow = {
   highlighted: boolean
 }
 
-function mapPortfolioRow(row: PortfolioRow) {
+export function mapPortfolioRow(row: PortfolioRow) {
   const fallback = `${row.summary}${row.context ? `\n\n${row.context}` : ''}`
 
   return {
@@ -420,6 +368,31 @@ function mapPortfolioRow(row: PortfolioRow) {
     endDate: row.end_date,
     highlighted: row.highlighted,
   }
+}
+
+const publicPortfolioColumns = `
+  id, type, slug, title, summary, context, stack, impact_metrics,
+  cover_image_url, details_html, external_links,
+  start_date::text, end_date::text, highlighted
+`
+
+export async function getPublicPortfolioEntries() {
+  const result = await sql<PortfolioRow>(`
+    select ${publicPortfolioColumns}
+    from portfolio_entries
+    order by highlighted desc, sort_order asc, start_date desc nulls last
+  `)
+  return result.rows.map(mapPortfolioRow)
+}
+
+export async function getPublicPortfolioEntry(slug: string) {
+  const result = await sql<PortfolioRow>(`
+    select ${publicPortfolioColumns}
+    from portfolio_entries
+    where slug = $1
+    limit 1
+  `, [slug])
+  return result.rows[0] ? mapPortfolioRow(result.rows[0]) : null
 }
 
 async function cleanupRemovedPortfolioS3Assets(

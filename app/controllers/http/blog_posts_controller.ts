@@ -25,13 +25,7 @@ const blogColumns = `
 export default class BlogPostsController {
   async index({ response }: HttpContext) {
     try {
-      const posts = await sql<BlogRow>(`
-        select ${blogColumns}
-        from blog_posts
-        where published_at is not null and published_at <= now()
-        order by published_at desc, created_at desc
-      `)
-      return response.ok({ data: posts.rows.map((row) => mapBlogRow(row, false)) })
+      return response.ok({ data: await getPublishedPosts() })
     } catch {
       return response.internalServerError({ message: 'Impossible de charger les articles pour le moment.' })
     }
@@ -39,19 +33,9 @@ export default class BlogPostsController {
 
   async show({ response, params }: HttpContext) {
     try {
-      const result = await sql<BlogRow>(`
-        select ${blogColumns}
-        from blog_posts
-        where slug = $1 and published_at is not null and published_at <= now()
-        limit 1
-      `, [params.slug])
-      const row = result.rows[0]
-      if (!row) return response.notFound({ message: 'Article introuvable' })
-
-      return response.ok({
-        ...mapBlogRow(row, true),
-        contactCtaUrl: `/contact?source=blog&post=${row.slug}&subject=${encodeURIComponent(`A propos: ${row.title}`)}`,
-      })
+      const post = await getPublishedPost(params.slug)
+      if (!post) return response.notFound({ message: 'Article introuvable' })
+      return response.ok(post)
     } catch {
       return response.internalServerError({ message: 'Impossible de charger cet article pour le moment.' })
     }
@@ -163,7 +147,7 @@ export default class BlogPostsController {
   }
 }
 
-function mapBlogRow(row: BlogRow, includeContent: boolean) {
+export function mapBlogRow(row: BlogRow, includeContent: boolean) {
   const normalizedContent = normalizeBlogContent(row.content)
   const words = plainTextFromBlogContent(normalizedContent).split(/\s+/).filter(Boolean).length
   return {
@@ -179,6 +163,31 @@ function mapBlogRow(row: BlogRow, includeContent: boolean) {
     updatedAt: row.updated_at,
     behanceUrl: row.behance_url,
     readingMinutes: Math.max(1, Math.ceil(words / 220)),
+  }
+}
+
+export async function getPublishedPosts() {
+  const posts = await sql<BlogRow>(`
+    select ${blogColumns}
+    from blog_posts
+    where published_at is not null and published_at <= now()
+    order by published_at desc, created_at desc
+  `)
+  return posts.rows.map((row) => mapBlogRow(row, false))
+}
+
+export async function getPublishedPost(slug: string) {
+  const result = await sql<BlogRow>(`
+    select ${blogColumns}
+    from blog_posts
+    where slug = $1 and published_at is not null and published_at <= now()
+    limit 1
+  `, [slug])
+  const row = result.rows[0]
+  if (!row) return null
+  return {
+    ...mapBlogRow(row, true),
+    contactCtaUrl: `/contact?source=blog&post=${row.slug}&subject=${encodeURIComponent(`À propos : ${row.title}`)}`,
   }
 }
 

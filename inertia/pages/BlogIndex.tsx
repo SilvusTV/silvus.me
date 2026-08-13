@@ -1,8 +1,9 @@
-import { Head, Link } from '@inertiajs/react'
+import { Link } from '@inertiajs/react'
 import { ArrowRight, Clock, Search } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { PageShell } from '../components/PageShell'
-import { apiGet } from '../lib/api'
+import { SeoHead } from '../components/SeoHead'
+import { SITE_URL, breadcrumbJsonLd, personJsonLd } from '../lib/seo'
 
 type Post = {
   id: number
@@ -15,21 +16,9 @@ type Post = {
   readingMinutes: number
 }
 
-export default function BlogIndex() {
-  const [posts, setPosts] = useState<Post[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+export default function BlogIndex({ posts, loadError = '' }: { posts: Post[]; loadError?: string }) {
   const [query, setQuery] = useState('')
   const [activeTag, setActiveTag] = useState('')
-
-  useEffect(() => {
-    let active = true
-    apiGet<{ data: Post[] }>('/api/blog')
-      .then((payload) => active && setPosts(payload.data))
-      .catch(() => active && setError('Impossible de charger les articles pour le moment.'))
-      .finally(() => active && setLoading(false))
-    return () => { active = false }
-  }, [])
 
   const tags = useMemo(() => [...new Set(posts.flatMap((post) => post.tags))].sort(), [posts])
   const filtered = useMemo(() => {
@@ -42,7 +31,23 @@ export default function BlogIndex() {
 
   return (
     <PageShell>
-      <Head title="Blog" />
+      <SeoHead
+        title="Blog production live, régie & développement broadcast"
+        description="Retours d’expérience sur OBS, régie, production live, outils temps réel, streaming et architecture logicielle."
+        path="/blog"
+        jsonLd={[
+          personJsonLd,
+          breadcrumbJsonLd([{ name: 'Accueil', path: '/' }, { name: 'Blog', path: '/blog' }]),
+          {
+            '@type': 'Blog',
+            '@id': `${SITE_URL}/blog#blog`,
+            name: 'Blog production live, régie et développement broadcast',
+            url: `${SITE_URL}/blog`,
+            inLanguage: 'fr-FR',
+            author: { '@id': `${SITE_URL}/#hugo-combe` },
+          },
+        ]}
+      />
       <header className="mb-8 border-b border-slate-200 pb-8">
         <p className="mb-2 text-sm font-medium uppercase tracking-[0.18em] text-slate-500">Notes & retours d’expérience</p>
         <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Ce que j’apprends en construisant.</h1>
@@ -60,13 +65,12 @@ export default function BlogIndex() {
         </div> : null}
       </section>
 
-      {loading ? <div className="grid gap-5 md:grid-cols-2">{[1, 2, 3, 4].map((item) => <div key={item} className="h-72 animate-pulse rounded-2xl bg-slate-200/70" />)}</div> : null}
-      {error ? <p className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-700">{error}</p> : null}
+      {loadError ? <p className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-700">{loadError}</p> : null}
 
-      {!loading && !error ? <div className="grid gap-6 md:grid-cols-2">
+      {!loadError ? <div className="grid gap-6 md:grid-cols-2">
         {filtered.map((post, index) => (
           <article key={post.id} className={`group overflow-hidden rounded-2xl border border-slate-200 bg-white/90 shadow-sm transition hover:-translate-y-1 hover:shadow-lg ${index === 0 && !query && !activeTag ? 'md:col-span-2 md:grid md:grid-cols-2' : ''}`}>
-            {post.coverImageUrl ? <Link href={`/blog/${post.slug}`} className="block overflow-hidden bg-slate-100"><img src={post.coverImageUrl} alt="" loading="lazy" className="aspect-[16/9] h-full w-full object-cover transition duration-500 group-hover:scale-[1.025]" /></Link> : <div className="aspect-[16/9] bg-gradient-to-br from-cyan-100 via-slate-100 to-emerald-100" />}
+            {post.coverImageUrl ? <Link href={`/blog/${post.slug}`} className="block overflow-hidden bg-slate-100"><img src={post.coverImageUrl} alt={`Illustration de l’article ${post.title}`} loading="lazy" decoding="async" className="aspect-[16/9] h-full w-full object-cover transition duration-500 group-hover:scale-[1.025]" /></Link> : <div className="aspect-[16/9] bg-gradient-to-br from-cyan-100 via-slate-100 to-emerald-100" />}
             <div className="flex flex-col p-6">
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                 <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time><span>•</span><span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {post.readingMinutes} min</span>
@@ -80,7 +84,7 @@ export default function BlogIndex() {
         ))}
       </div> : null}
 
-      {!loading && !error && filtered.length === 0 ? <p className="rounded-2xl border border-slate-200 bg-white/80 p-8 text-center text-slate-600">Aucun article ne correspond à cette recherche.</p> : null}
+      {!loadError && filtered.length === 0 ? <p className="rounded-2xl border border-slate-200 bg-white/80 p-8 text-center text-slate-600">Aucun article ne correspond à cette recherche.</p> : null}
     </PageShell>
   )
 }

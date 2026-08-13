@@ -1,8 +1,8 @@
-import { Head, Link } from '@inertiajs/react'
+import { Link } from '@inertiajs/react'
 import { ArrowLeft, Clock, ExternalLink } from 'lucide-react'
-import { useEffect, useState } from 'react'
 import { PageShell } from '../components/PageShell'
-import { apiGet } from '../lib/api'
+import { SeoHead } from '../components/SeoHead'
+import { SITE_URL, breadcrumbJsonLd, personJsonLd, trimDescription } from '../lib/seo'
 
 type Post = {
   id: number
@@ -19,23 +19,44 @@ type Post = {
   contactCtaUrl: string
 }
 
-export default function BlogShow({ slug }: { slug: string }) {
-  const [post, setPost] = useState<Post | null>(null)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let active = true
-    apiGet<Post>(`/api/blog/${slug}`).then((payload) => active && setPost(payload)).catch(() => active && setError('Article introuvable ou indisponible.'))
-    return () => { active = false }
-  }, [slug])
-
-  if (!post && !error) return <PageShell><div className="mx-auto h-96 max-w-3xl animate-pulse rounded-2xl bg-slate-200/70" /></PageShell>
-
+export default function BlogShow({ post }: { post: Post }) {
+  const path = `/blog/${post.slug}`
+  const description = trimDescription(post.excerpt)
   return (
     <PageShell>
-      {post ? <Head title={post.title}><meta name="description" content={post.excerpt} /></Head> : null}
-      {error ? <p className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-700">{error}</p> : null}
-      {post ? <article>
+      <SeoHead
+        title={post.title}
+        description={description}
+        path={path}
+        image={post.coverImageUrl}
+        type="article"
+        publishedAt={post.publishedAt}
+        updatedAt={post.updatedAt}
+        jsonLd={[
+          personJsonLd,
+          breadcrumbJsonLd([
+            { name: 'Accueil', path: '/' },
+            { name: 'Blog', path: '/blog' },
+            { name: post.title, path },
+          ]),
+          {
+            '@type': 'Article',
+            '@id': `${SITE_URL}${path}#article`,
+            headline: post.title,
+            description,
+            url: `${SITE_URL}${path}`,
+            mainEntityOfPage: `${SITE_URL}${path}`,
+            inLanguage: 'fr-FR',
+            datePublished: post.publishedAt,
+            dateModified: post.updatedAt,
+            author: { '@id': `${SITE_URL}/#hugo-combe` },
+            publisher: { '@id': `${SITE_URL}/#hugo-combe` },
+            ...(post.coverImageUrl ? { image: post.coverImageUrl } : {}),
+            ...(post.tags.length ? { keywords: post.tags.join(', ') } : {}),
+          },
+        ]}
+      />
+      <article>
         <Link href="/blog" className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-950"><ArrowLeft className="h-4 w-4" /> Retour au blog</Link>
 
         <header className="mx-auto max-w-3xl text-center">
@@ -45,7 +66,7 @@ export default function BlogShow({ slug }: { slug: string }) {
           <div className="mt-5 flex items-center justify-center gap-3 text-sm text-slate-500"><time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time><span>•</span><span className="flex items-center gap-1"><Clock className="h-4 w-4" /> {post.readingMinutes} min de lecture</span></div>
         </header>
 
-        {post.coverImageUrl ? <figure className="mx-auto mt-10 max-w-5xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm"><img src={post.coverImageUrl} alt="" className="max-h-[620px] w-full object-cover" /></figure> : null}
+        {post.coverImageUrl ? <figure className="mx-auto mt-10 max-w-5xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm"><img src={post.coverImageUrl} alt={`Illustration de l’article ${post.title}`} fetchPriority="high" decoding="async" className="max-h-[620px] w-full object-cover" /></figure> : null}
 
         <div className="mx-auto mt-12 max-w-3xl rounded-3xl border border-slate-200 bg-white/90 px-6 py-8 shadow-sm sm:px-10 sm:py-12">
           <div className="blog-rich" dangerouslySetInnerHTML={{ __html: post.content }} />
@@ -57,7 +78,7 @@ export default function BlogShow({ slug }: { slug: string }) {
           <Link href="/blog" className="inline-flex items-center gap-2 text-sm font-medium text-slate-600"><ArrowLeft className="h-4 w-4" /> Tous les articles</Link>
           <Link href={post.contactCtaUrl} className="dark-action rounded-full bg-slate-900 px-5 py-2.5 text-sm font-medium text-white">Discuter de ce sujet</Link>
         </footer>
-      </article> : null}
+      </article>
     </PageShell>
   )
 }

@@ -1,7 +1,8 @@
-import { Head, Link } from '@inertiajs/react'
-import { useEffect, useState } from 'react'
+import { Link } from '@inertiajs/react'
+import { useState } from 'react'
 import { PageShell } from '../components/PageShell'
-import { apiGet } from '../lib/api'
+import { SeoHead } from '../components/SeoHead'
+import { SITE_URL, breadcrumbJsonLd, personJsonLd } from '../lib/seo'
 
 type Entry = {
   id: number
@@ -44,38 +45,9 @@ function excerpt(value: string, maxLength = 180): string {
   return `${normalized.slice(0, maxLength - 1).trimEnd()}…`
 }
 
-export default function Portfolio() {
-  const [entries, setEntries] = useState<Entry[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+export default function Portfolio({ entries, loadError = '' }: { entries: Entry[]; loadError?: string }) {
   const [query, setQuery] = useState('')
   const [kind, setKind] = useState<'all' | Entry['type']>('all')
-
-  useEffect(() => {
-    let active = true
-
-    apiGet<{ entries: Entry[] }>('/api/portfolio')
-      .then((payload) => {
-        if (!active) return
-        setEntries(payload.entries)
-      })
-      .catch(() => {
-        if (!active) return
-        setError('Impossible de charger le portfolio pour le moment.')
-      })
-      .finally(() => {
-        if (!active) return
-        setLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [])
-
-  if (loading) {
-    return <PageShell>Chargement du portfolio...</PageShell>
-  }
 
   const normalizedQuery = query.trim().toLowerCase()
 
@@ -94,11 +66,27 @@ export default function Portfolio() {
 
   return (
     <PageShell>
-      <Head title="Portfolio" />
+      <SeoHead
+        title="Portfolio broadcast, streaming & outils live"
+        description="Études de cas en direction technique, régie live, OBS, streaming esport et développement d’outils de production."
+        path="/portfolio"
+        jsonLd={[
+          personJsonLd,
+          breadcrumbJsonLd([{ name: 'Accueil', path: '/' }, { name: 'Portfolio', path: '/portfolio' }]),
+          {
+            '@type': 'CollectionPage',
+            '@id': `${SITE_URL}/portfolio#collection`,
+            name: 'Portfolio broadcast, streaming et outils live',
+            url: `${SITE_URL}/portfolio`,
+            inLanguage: 'fr-FR',
+            author: { '@id': `${SITE_URL}/#hugo-combe` },
+          },
+        ]}
+      />
       <section className="mb-6 grid gap-3">
         <h1 className="text-3xl font-semibold text-slate-900">Portfolio</h1>
         <p className="max-w-2xl text-slate-600">
-          Voici les projets, evenements et experiences qui representent le mieux mon axe dev fullstack + operations
+          Voici les projets, événements et expériences qui représentent le mieux mon axe développement fullstack et opérations
           broadcast.
         </p>
       </section>
@@ -131,7 +119,7 @@ export default function Portfolio() {
         </div>
       </section>
 
-      {error ? <p className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-700">{error}</p> : null}
+      {loadError ? <p className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-700">{loadError}</p> : null}
 
       <ul className="grid gap-4 md:grid-cols-2">
         {filteredEntries.map((entry) => (
@@ -140,8 +128,9 @@ export default function Portfolio() {
               {entry.coverImageUrl ? (
                 <img
                   src={entry.coverImageUrl}
-                  alt=""
+                  alt={`Aperçu du projet ${entry.title}`}
                   loading="lazy"
+                  decoding="async"
                   className="aspect-[16/9] w-full object-cover"
                 />
               ) : null}
@@ -196,6 +185,9 @@ export default function Portfolio() {
           Aucun résultat pour cette recherche.
         </p>
       ) : null}
+      <aside className="mt-8 rounded-2xl border border-slate-200 bg-white/80 p-5 text-sm text-slate-600">
+        Un projet similaire ? <Link href="/contact?source=portfolio" className="font-semibold text-slate-900 underline">Présentez-moi votre contexte de production</Link>.
+      </aside>
     </PageShell>
   )
 }

@@ -1,4 +1,17 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import {
+  getPublicPortfolioEntries,
+  getPublicPortfolioEntry,
+  journey,
+} from '#controllers/http/portfolio_controller'
+import { getPublishedPost, getPublishedPosts } from '#controllers/http/blog_posts_controller'
+
+const serviceSlugs = new Set([
+  'direction-technique-production-live',
+  'regie-obs-vmix-freelance',
+  'developpement-outils-broadcast',
+  'production-streaming-esport',
+])
 
 export default class PagesController {
   intro({ inertia }: HttpContext) {
@@ -6,34 +19,88 @@ export default class PagesController {
     return renderer.render('Intro', {})
   }
 
-  portfolio({ inertia }: HttpContext) {
+  async portfolio({ inertia }: HttpContext) {
     const renderer = inertia as any
-    return renderer.render('Portfolio', {})
+    try {
+      return renderer.render('Portfolio', { entries: await getPublicPortfolioEntries() })
+    } catch {
+      return renderer.render('Portfolio', {
+        entries: [],
+        loadError: 'Impossible de charger le portfolio pour le moment.',
+      })
+    }
   }
 
-  portfolioShow({ inertia, params }: HttpContext) {
+  async portfolioShow({ inertia, params, response }: HttpContext) {
     const renderer = inertia as any
-    return renderer.render('PortfolioDetail', { slug: params.slug })
+    try {
+      const entry = await getPublicPortfolioEntry(params.slug)
+      if (!entry) {
+        response.status(404)
+        return renderer.render('NotFound', { requestedPath: `/portfolio/${params.slug}` })
+      }
+      return renderer.render('PortfolioDetail', { entry })
+    } catch {
+      response.status(503)
+      return renderer.render('NotFound', {
+        requestedPath: `/portfolio/${params.slug}`,
+        temporary: true,
+      })
+    }
   }
 
   journey({ inertia }: HttpContext) {
     const renderer = inertia as any
-    return renderer.render('Journey', {})
+    return renderer.render('Journey', { data: journey })
   }
 
-  blogIndex({ inertia }: HttpContext) {
+  async blogIndex({ inertia }: HttpContext) {
     const renderer = inertia as any
-    return renderer.render('BlogIndex', {})
+    try {
+      return renderer.render('BlogIndex', { posts: await getPublishedPosts() })
+    } catch {
+      return renderer.render('BlogIndex', {
+        posts: [],
+        loadError: 'Impossible de charger les articles pour le moment.',
+      })
+    }
   }
 
-  blogShow({ inertia, params }: HttpContext) {
+  async blogShow({ inertia, params, response }: HttpContext) {
     const renderer = inertia as any
-    return renderer.render('BlogShow', { slug: params.slug })
+    try {
+      const post = await getPublishedPost(params.slug)
+      if (!post) {
+        response.status(404)
+        return renderer.render('NotFound', { requestedPath: `/blog/${params.slug}` })
+      }
+      return renderer.render('BlogShow', { post })
+    } catch {
+      response.status(503)
+      return renderer.render('NotFound', {
+        requestedPath: `/blog/${params.slug}`,
+        temporary: true,
+      })
+    }
   }
 
   contact({ inertia }: HttpContext) {
     const renderer = inertia as any
     return renderer.render('Contact', {})
+  }
+
+  services({ inertia }: HttpContext) {
+    const renderer = inertia as any
+    return renderer.render('ServicesIndex', {})
+  }
+
+  serviceShow({ inertia, params, response }: HttpContext) {
+    const renderer = inertia as any
+    if (!serviceSlugs.has(params.slug)) {
+      response.status(404)
+      return renderer.render('NotFound', { requestedPath: `/services/${params.slug}` })
+    }
+    return renderer.render('ServiceShow', { slug: params.slug })
   }
 
   adminLogin({ inertia }: HttpContext) {
