@@ -1,7 +1,7 @@
-import { Head, Link, usePage } from '@inertiajs/react'
-import { useEffect, useState } from 'react'
+import { Link } from '@inertiajs/react'
 import { PageShell } from '../components/PageShell'
-import { apiGet } from '../lib/api'
+import { SeoHead } from '../components/SeoHead'
+import { SITE_URL, breadcrumbJsonLd, personJsonLd, trimDescription } from '../lib/seo'
 
 type LinkItem = { label: string; url: string }
 
@@ -22,53 +22,38 @@ type Entry = {
   highlighted: boolean
 }
 
-export default function PortfolioDetail() {
-  const { props } = usePage<{ slug: string }>()
-  const slug = props.slug
-
-  const [entry, setEntry] = useState<Entry | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let active = true
-
-    apiGet<Entry>(`/api/portfolio/${slug}`)
-      .then((payload) => {
-        if (!active) return
-        setEntry(payload)
-      })
-      .catch(() => {
-        if (!active) return
-        setError('Impossible de charger cette fiche portfolio pour le moment.')
-      })
-      .finally(() => {
-        if (!active) return
-        setLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [slug])
-
-  if (loading) {
-    return <PageShell>Chargement de la fiche...</PageShell>
-  }
-
-  if (error || !entry) {
-    return (
-      <PageShell>
-        <p className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-700">
-          {error || 'Fiche introuvable'}
-        </p>
-      </PageShell>
-    )
-  }
+export default function PortfolioDetail({ entry }: { entry: Entry }) {
+  const path = `/portfolio/${entry.slug}`
+  const description = trimDescription(entry.summary)
+  const schemaType = ['streamremote', 'streamwidget'].includes(entry.slug) ? 'SoftwareApplication' : 'CreativeWork'
 
   return (
     <PageShell>
-      {entry ? <Head title={entry.title} /> : null}
+      <SeoHead
+        title={`${entry.title} - Étude de cas broadcast`}
+        description={description}
+        path={path}
+        image={entry.coverImageUrl}
+        jsonLd={[
+          personJsonLd,
+          breadcrumbJsonLd([
+            { name: 'Accueil', path: '/' },
+            { name: 'Portfolio', path: '/portfolio' },
+            { name: entry.title, path },
+          ]),
+          {
+            '@type': schemaType,
+            '@id': `${SITE_URL}${path}#project`,
+            name: entry.title,
+            description,
+            url: `${SITE_URL}${path}`,
+            inLanguage: 'fr-FR',
+            creator: { '@id': `${SITE_URL}/#hugo-combe` },
+            ...(entry.coverImageUrl ? { image: entry.coverImageUrl } : {}),
+            ...(entry.stack.length ? { keywords: entry.stack.join(', ') } : {}),
+          },
+        ]}
+      />
       <Link
         href="/portfolio"
         className="mb-4 inline-flex rounded-full border border-slate-300 px-3 py-1.5 text-sm text-slate-700 transition hover:bg-slate-100"
@@ -79,14 +64,20 @@ export default function PortfolioDetail() {
       <article className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white/90 shadow-sm">
         <header className="relative">
           {entry.coverImageUrl ? (
-            <img src={entry.coverImageUrl} alt={entry.title} className="h-64 w-full object-cover sm:h-80" />
+            <img
+              src={entry.coverImageUrl}
+              alt={`Illustration de l’étude de cas ${entry.title}`}
+              fetchPriority="high"
+              decoding="async"
+              className="h-64 w-full object-cover sm:h-80"
+            />
           ) : (
             <div className="h-64 w-full bg-gradient-to-br from-slate-900 via-slate-700 to-slate-500 sm:h-80" />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/20 to-transparent" />
           <div className="absolute bottom-0 left-0 w-full p-6 text-white">
             <div className="mb-2 flex flex-wrap items-center gap-2 text-xs uppercase tracking-wide">
-              <span className="rounded-full bg-white/20 px-2 py-0.5">{entry.type}</span>
+              <span className="rounded-full bg-white/20 px-2 py-0.5">{typeLabel(entry.type)}</span>
               {(entry.startDate || entry.endDate) ? (
                 <span className="rounded-full bg-white/20 px-2 py-0.5">
                   {entry.startDate || '?'} {entry.endDate ? `→ ${entry.endDate}` : ''}
@@ -143,6 +134,15 @@ export default function PortfolioDetail() {
           </aside>
         </div>
       </article>
+      <nav aria-label="Poursuivre la navigation" className="mt-8 grid gap-3 sm:grid-cols-3">
+        <Link href="/portfolio" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm font-medium text-slate-800">Découvrir les autres études de cas</Link>
+        <Link href="/blog" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm font-medium text-slate-800">Lire les retours d’expérience</Link>
+        <Link href={`/contact?source=portfolio&subject=${encodeURIComponent(entry.title)}`} className="dark-action rounded-2xl bg-slate-900 p-4 text-sm font-medium text-white">Échanger sur un besoin similaire</Link>
+      </nav>
     </PageShell>
   )
+}
+
+function typeLabel(type: Entry['type']): string {
+  return ({ project: 'Projet', event: 'Événement', experience: 'Expérience', skill: 'Compétence' })[type]
 }

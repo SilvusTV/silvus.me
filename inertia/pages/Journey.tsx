@@ -1,7 +1,6 @@
-import { Head } from '@inertiajs/react'
-import { useEffect, useState } from 'react'
 import { PageShell } from '../components/PageShell'
-import { apiGet } from '../lib/api'
+import { SeoHead } from '../components/SeoHead'
+import { SITE_URL, breadcrumbJsonLd, personJsonLd } from '../lib/seo'
 
 type JourneyData = {
   educationSummary: { school: string; currentLevel: string; specialization: string; yearsCompleted: number }
@@ -10,41 +9,32 @@ type JourneyData = {
   freelance: { period: string; title: string; summary: string }
 }
 
-export default function Journey() {
-  const [data, setData] = useState<JourneyData | null>(null)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let active = true
-
-    apiGet<JourneyData>('/api/journey')
-      .then((payload) => {
-        if (!active) return
-        setData(payload)
-      })
-      .catch(() => {
-        if (!active) return
-        setError('Impossible de charger le parcours pour le moment.')
-      })
-
-    return () => {
-      active = false
-    }
-  }, [])
-
-  if (!data && !error) return <PageShell>Chargement...</PageShell>
-
+export default function Journey({ data }: { data: JourneyData }) {
   return (
     <PageShell>
-      <Head title="Parcours" />
+      <SeoHead
+        title="Parcours de Hugo Combe - Développeur & broadcast"
+        description="Formation, expériences et missions de Hugo Combe entre architecture logicielle, production live et opérations broadcast."
+        path="/parcours"
+        type="profile"
+        jsonLd={[
+          personJsonLd,
+          breadcrumbJsonLd([{ name: 'Accueil', path: '/' }, { name: 'Parcours', path: '/parcours' }]),
+          {
+            '@type': 'ProfilePage',
+            '@id': `${SITE_URL}/parcours#profile`,
+            name: 'Parcours de Hugo Combe',
+            url: `${SITE_URL}/parcours`,
+            inLanguage: 'fr-FR',
+            mainEntity: { '@id': `${SITE_URL}/#hugo-combe` },
+          },
+        ]}
+      />
       <h1 className="mb-3 text-3xl font-semibold text-slate-900">Parcours</h1>
-      {error ? <p className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-700">{error}</p> : null}
-
-      {data ? (
-        <section className="grid gap-6">
+      <section className="grid gap-6">
           <p className="max-w-3xl rounded-2xl border border-slate-200/80 bg-white/90 p-5 text-slate-600 shadow-sm">
-            Actuellement en {data.educationSummary.currentLevel} a {data.educationSummary.school}, specialisation{' '}
-            {data.educationSummary.specialization}. Je suis dans ma {data.educationSummary.yearsCompleted}e annee
+            Actuellement en {data.educationSummary.currentLevel} à {data.educationSummary.school}, spécialisation{' '}
+            {data.educationSummary.specialization}. Je suis dans ma {data.educationSummary.yearsCompleted}e année
             post-bac.
           </p>
 
@@ -90,8 +80,7 @@ export default function Journey() {
               <p className="mt-1 text-sm text-slate-600">{data.freelance.summary}</p>
             </div>
           </section>
-        </section>
-      ) : null}
+      </section>
     </PageShell>
   )
 }

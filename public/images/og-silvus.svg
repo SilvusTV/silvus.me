@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">Silvus - Hugo Combe</title>
+  <desc id="desc">Direction technique broadcast, streaming et outils live.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#020617"/>
+      <stop offset="0.58" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#164e63"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="75%" cy="20%" r="70%">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#background)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <g fill="none" stroke="#67e8f9" stroke-opacity=".18">
+    <path d="M0 480 C240 390 350 590 600 470 S950 330 1200 430"/>
+    <path d="M0 520 C250 430 390 620 650 510 S960 380 1200 470"/>
+  </g>
+  <text x="88" y="170" fill="#67e8f9" font-family="Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="8">SILVUS.ME</text>
+  <text x="88" y="305" fill="#f8fafc" font-family="Arial, sans-serif" font-size="70" font-weight="700">Hugo Combe</text>
+  <text x="88" y="390" fill="#cbd5e1" font-family="Arial, sans-serif" font-size="36">Broadcast · Streaming · Outils live</text>
+  <rect x="88" y="470" width="180" height="7" rx="3.5" fill="#22d3ee"/>
+</svg>
