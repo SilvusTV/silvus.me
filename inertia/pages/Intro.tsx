@@ -1,11 +1,12 @@
 import { Link, usePage } from '@inertiajs/react'
 import { PageShell } from '../components/PageShell'
 import { SeoHead } from '../components/SeoHead'
+import { responsiveImageProps } from '../lib/responsive_images'
 import { SITE_URL, personJsonLd } from '../lib/seo'
 
 export default function Intro() {
   const { s3Config } = usePage().props as any
-  const heroImageUrl = `${s3Config.publicUrl}/${s3Config.bucket}/static/index-hero_personnal.png`
+  const heroImageUrl = `${s3Config.publicUrl}/${s3Config.bucket}/static/1920w-index-hero_personnal.webp`
 
   return (
     <PageShell>
@@ -85,7 +86,7 @@ export default function Intro() {
         </div>
         <figure className="overflow-hidden rounded-2xl border border-slate-200">
           <img
-            src={heroImageUrl}
+            {...responsiveImageProps(heroImageUrl, '(max-width: 640px) 100vw, 40vw')}
             alt="Hugo Combe en régie pendant une production live"
             fetchPriority="high"
             decoding="async"
