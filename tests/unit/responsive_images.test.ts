@@ -16,4 +16,14 @@ describe('responsiveImageProps', () => {
       src: 'https://example.test/photo.jpg',
     })
   })
+
+  it('builds every available homepage hero candidate from the 1920px source', () => {
+    const result = responsiveImageProps(
+      'https://cdn.test/bucket/static/1920w-index-hero_personnal.webp',
+      '(max-width: 640px) 100vw, 40vw'
+    )
+    expect(result.srcSet).toContain('/320w-index-hero_personnal.webp 320w')
+    expect(result.srcSet).toContain('/1920w-index-hero_personnal.webp 1920w')
+    expect(result.sizes).toBe('(max-width: 640px) 100vw, 40vw')
+  })
 })
