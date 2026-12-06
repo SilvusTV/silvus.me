@@ -10,17 +10,17 @@ import {
 export const journey = {
   educationSummary: {
     school: 'ESGI Aix-en-Provence',
-    currentLevel: 'Master 1',
-    specialization: 'Architecture Logicielle',
-    yearsCompleted: 4
+    currentLevel: 'Master 2',
+    specialization: 'architecture logicielle',
+    yearsCompleted: 5
   },
   education: [
     {
       period: '2025 - aujourd’hui',
       school: 'ESGI Aix-en-Provence',
-      program: 'Master Architecture Logicielle',
-      level: 'M1',
-      details: '4e année post-bac, orientation architecture logicielle et fiabilité.'
+      program: 'Master en architecture logicielle',
+      level: 'M1–M2',
+      details: 'Conception d’architectures logicielles et fiabilité des applications.'
     },
     {
       period: '2024 - 2025',

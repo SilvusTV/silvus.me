@@ -84,9 +84,16 @@ export default class PagesController {
     }
   }
 
-  contact({ inertia }: HttpContext) {
+  contact({ inertia, request }: HttpContext) {
     const renderer = inertia as any
-    return renderer.render('Contact', {})
+    const { source, post, subject } = request.qs()
+    return renderer.render('Contact', {
+      prefill: {
+        sourcePage: typeof source === 'string' ? source.trim().slice(0, 120) || 'contact' : 'contact',
+        relatedPostSlug: typeof post === 'string' ? post.trim().slice(0, 220) || undefined : undefined,
+        subject: typeof subject === 'string' ? subject.trim().slice(0, 255) : '',
+      },
+    })
   }
 
   services({ inertia }: HttpContext) {

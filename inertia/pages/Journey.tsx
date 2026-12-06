@@ -33,14 +33,12 @@ export default function Journey({ data }: { data: JourneyData }) {
       <h1 className="mb-3 text-3xl font-semibold text-slate-900">Parcours</h1>
       <section className="grid gap-6">
           <p className="max-w-3xl rounded-2xl border border-slate-200/80 bg-white/90 p-5 text-slate-600 shadow-sm">
-            Actuellement en {data.educationSummary.currentLevel} à {data.educationSummary.school}, spécialisation{' '}
-            {data.educationSummary.specialization}. Je suis dans ma {data.educationSummary.yearsCompleted}e année
-            post-bac.
+            Je suis en {data.educationSummary.currentLevel} en {data.educationSummary.specialization} à l’{data.educationSummary.school}.
           </p>
 
           <section className="rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-sm">
-            <h2 className="mb-3 text-lg font-medium text-slate-900">Scolaire</h2>
-            <ul className="grid gap-3">
+            <h2 className="mb-3 text-lg font-semibold text-slate-900">Formation</h2>
+            <ul className="divide-y divide-slate-200 [&>li]:py-3 [&>li:first-child]:pt-0 [&>li:last-child]:pb-0" role="list">
               {data.education.map((item) => (
                 <li key={`${item.school}-${item.level}`} className="text-slate-600">
                   <p className="font-medium text-slate-900">
@@ -54,8 +52,8 @@ export default function Journey({ data }: { data: JourneyData }) {
           </section>
 
           <section className="rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-sm">
-            <h2 className="mb-3 text-lg font-medium text-slate-900">Professionnel</h2>
-            <ul className="grid gap-4">
+            <h2 className="mb-3 text-lg font-semibold text-slate-900">Expérience professionnelle</h2>
+            <ul className="divide-y divide-slate-200 [&>li]:py-3 [&>li:first-child]:pt-0 [&>li:last-child]:pb-0" role="list">
               {data.work.map((item) => (
                 <li key={item.company} className="text-slate-600">
                   <p className="font-medium text-slate-900">

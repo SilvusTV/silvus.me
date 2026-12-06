@@ -35,7 +35,7 @@ export default function ServicesIndex() {
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-700">{service.eyebrow}</p>
             <h2 className="mt-3 text-2xl font-semibold text-slate-950"><Link href={`/services/${service.slug}`}>{service.title}</Link></h2>
             <p className="mt-3 flex-1 leading-7 text-slate-600">{service.description}</p>
-            <Link href={`/services/${service.slug}`} className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-slate-900">Découvrir le service <ArrowRight className="h-4 w-4" /></Link>
+            <Link href={`/services/${service.slug}`} aria-label={`Découvrir le service ${service.title}`} className="mt-6 inline-flex w-fit items-center gap-2 text-sm font-semibold text-slate-900 hover:underline">Découvrir le service <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
           </article>
         ))}
       </div>

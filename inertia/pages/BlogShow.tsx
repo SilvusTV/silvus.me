@@ -64,12 +64,12 @@ export default function BlogShow({ post }: { post: Post }) {
           <div className="flex flex-wrap justify-center gap-2">{post.tags.map((tag) => <span key={tag} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">{tag}</span>)}</div>
           <h1 className="mt-5 text-4xl font-semibold tracking-tight text-slate-950 sm:text-6xl">{post.title}</h1>
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-slate-600">{post.excerpt}</p>
-          <div className="mt-5 flex items-center justify-center gap-3 text-sm text-slate-500"><time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time><span>•</span><span className="flex items-center gap-1"><Clock className="h-4 w-4" /> {post.readingMinutes} min de lecture</span></div>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3 text-sm text-slate-500"><time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time><span aria-hidden="true">•</span><span className="flex items-center gap-1"><Clock aria-hidden="true" className="h-4 w-4" /> {post.readingMinutes} min de lecture</span></div>
         </header>
 
         {post.coverImageUrl ? <figure className="mx-auto mt-10 max-w-5xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm"><img {...responsiveImageProps(post.coverImageUrl, '(max-width: 1024px) 100vw, 1024px')} alt={`Illustration de l’article ${post.title}`} fetchPriority="high" decoding="async" className="max-h-[620px] w-full object-cover" /></figure> : null}
 
-        <div className="mx-auto mt-12 max-w-3xl rounded-3xl border border-slate-200 bg-white/90 px-6 py-8 shadow-sm sm:px-10 sm:py-12">
+        <div className="mx-auto mt-8 max-w-3xl rounded-3xl border border-slate-200 bg-white/90 px-4 py-7 shadow-sm sm:mt-12 sm:px-10 sm:py-12">
           <div className="blog-rich" dangerouslySetInnerHTML={{ __html: post.content }} />
         </div>
 
@@ -85,5 +85,5 @@ export default function BlogShow({ post }: { post: Post }) {
 }
 
 function formatDate(value: string): string {
-  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value))
+  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date(value))
 }

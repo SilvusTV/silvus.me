@@ -1,4 +1,5 @@
 import router from '@adonisjs/core/services/router'
+import { errors } from '@adonisjs/core/http'
 import { middleware } from '#start/kernel'
 const PagesController = () => import('#controllers/http/pages_controller')
 const PortfolioController = () => import('#controllers/http/portfolio_controller')
@@ -59,3 +60,17 @@ router
     router.post('/api/admin/s3/delete', [AdminS3Controller, 'destroy'])
   })
   .use(middleware.adminAuth())
+
+router.get('*', ({ request, response, inertia }) => {
+  const path = request.url()
+  if (
+    /^\/(?:api|admin|assets|images)(?:\/|$)/.test(path) ||
+    (!request.header('x-inertia') && !request.header('accept')?.includes('text/html'))
+  ) {
+    throw new errors.E_ROUTE_NOT_FOUND([request.method(), path])
+  }
+  response.status(404)
+  response.header('X-Robots-Tag', 'noindex, nofollow')
+  const renderer = inertia as any
+  return renderer.render('NotFound', { requestedPath: path })
+})

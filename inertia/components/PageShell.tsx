@@ -2,7 +2,7 @@ import { Link, usePage } from '@inertiajs/react'
 import type { PropsWithChildren } from 'react'
 
 const links = [
-  { href: '/', label: 'Intro' },
+  { href: '/', label: 'Accueil' },
   { href: '/portfolio', label: 'Portfolio' },
   { href: '/services', label: 'Services' },
   { href: '/parcours', label: 'Parcours' },
@@ -11,34 +11,40 @@ const links = [
 ]
 
 export function PageShell({ children }: PropsWithChildren) {
-  const page = usePage()
+  const { url } = usePage()
+  const path = url.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/'
 
   return (
-    <main className="mx-auto max-w-5xl px-5 pb-16 pt-8">
-      <header className="mb-10 rounded-2xl border border-slate-200/80 bg-white/85 px-5 py-4 shadow-sm backdrop-blur">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-5xl px-4 pb-16 pt-4 sm:px-5 sm:pt-8">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:mb-3 focus:inline-flex focus:rounded-lg focus:bg-white focus:px-4 focus:py-2">
+        Aller au contenu
+      </a>
+      <header className="mb-7 rounded-2xl border border-slate-200/80 bg-white/85 px-3 py-3 shadow-sm sm:mb-10 sm:px-5 sm:py-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <Link href="/" aria-label="Accueil Silvus" className="font-mono text-sm font-bold uppercase tracking-[0.2em] text-slate-600">
             silvus.me
           </Link>
-          <nav className="flex flex-wrap gap-2 text-sm">
-          {links.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={[
-                'rounded-full px-3 py-1.5 transition',
-                page.url === item.href
-                  ? 'dark-action bg-slate-900 text-slate-50'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              ].join(' ')}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+          <nav aria-label="Navigation principale" className="grid w-full grid-cols-3 gap-1 text-center text-sm sm:flex sm:w-auto sm:flex-wrap">
+            {links.map((item) => {
+              const isPage = path === item.href
+              const isSection = item.href !== '/' && path.startsWith(`${item.href}/`)
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isPage ? 'page' : isSection ? 'location' : undefined}
+                  className={`rounded-full px-2 py-2 transition sm:px-3 ${isPage || isSection
+                    ? 'dark-action bg-slate-900 text-slate-50'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
+                >
+                  {item.label}
+                </Link>
+              )
+            })}
+          </nav>
         </div>
       </header>
-      {children}
-    </main>
+      <main id="main-content" tabIndex={-1}>{children}</main>
+    </div>
   )
 }

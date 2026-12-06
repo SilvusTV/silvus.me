@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { PageShell } from '../components/PageShell'
 import { SeoHead } from '../components/SeoHead'
 import { SITE_URL, breadcrumbJsonLd, personJsonLd } from '../lib/seo'
+import { responsiveImageProps } from '../lib/responsive_images'
 
 type Post = {
   id: number
@@ -54,23 +55,32 @@ export default function BlogIndex({ posts, loadError = '' }: { posts: Post[]; lo
         <p className="mt-4 max-w-2xl text-lg leading-8 text-slate-600">Développement, architecture, produit et production broadcast — avec les décisions, les erreurs et les résultats.</p>
       </header>
 
-      <section className="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-white/80 p-4 shadow-sm">
+      {!loadError && posts.length > 0 && <section className="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-white/80 p-4 shadow-sm">
         <label className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
-          <Search className="h-5 w-5 text-slate-400" />
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher un article…" className="min-w-0 flex-1 bg-transparent outline-none" />
+          <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-slate-400" />
+          <span className="sr-only">Rechercher un article</span>
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher un article…" className="min-w-0 flex-1 bg-transparent" />
         </label>
         {tags.length ? <div className="flex flex-wrap gap-2">
           <TagButton active={!activeTag} onClick={() => setActiveTag('')}>Tous</TagButton>
           {tags.map((tag) => <TagButton key={tag} active={activeTag === tag} onClick={() => setActiveTag(tag)}>{tag}</TagButton>)}
         </div> : null}
-      </section>
+      </section>}
 
       {loadError ? <p className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-700">{loadError}</p> : null}
 
       {!loadError ? <div className="grid gap-6 md:grid-cols-2">
         {filtered.map((post, index) => (
-          <article key={post.id} className={`group overflow-hidden rounded-2xl border border-slate-200 bg-white/90 shadow-sm transition hover:-translate-y-1 hover:shadow-lg ${index === 0 && !query && !activeTag ? 'md:col-span-2 md:grid md:grid-cols-2' : ''}`}>
-            {post.coverImageUrl ? <Link href={`/blog/${post.slug}`} className="block overflow-hidden bg-slate-100"><img src={post.coverImageUrl} alt={`Illustration de l’article ${post.title}`} loading="lazy" decoding="async" className="aspect-[16/9] h-full w-full object-cover transition duration-500 group-hover:scale-[1.025]" /></Link> : <div className="aspect-[16/9] bg-gradient-to-br from-cyan-100 via-slate-100 to-emerald-100" />}
+          <article key={post.id} className={`group min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white/90 shadow-sm ${index === 0 && !query.trim() && !activeTag ? 'md:col-span-2' : ''} ${post.coverImageUrl && index === 0 && !query.trim() && !activeTag ? 'md:grid md:grid-cols-2' : ''}`}>
+            {post.coverImageUrl && (
+              <img
+                {...responsiveImageProps(post.coverImageUrl, '(max-width: 767px) calc(100vw - 32px), (max-width: 1023px) 50vw, 484px')}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="aspect-video h-full w-full bg-slate-100 object-cover"
+              />
+            )}
             <div className="flex flex-col p-6">
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                 <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time><span>•</span><span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {post.readingMinutes} min</span>
@@ -84,7 +94,7 @@ export default function BlogIndex({ posts, loadError = '' }: { posts: Post[]; lo
         ))}
       </div> : null}
 
-      {!loadError && filtered.length === 0 ? <p className="rounded-2xl border border-slate-200 bg-white/80 p-8 text-center text-slate-600">Aucun article ne correspond à cette recherche.</p> : null}
+      {!loadError && filtered.length === 0 ? <p role="status" className="rounded-2xl border border-slate-200 bg-white/80 p-6 text-slate-600">{posts.length ? 'Aucun article ne correspond à cette recherche.' : 'Aucun article publié pour le moment.'}</p> : null}
     </PageShell>
   )
 }
@@ -94,5 +104,5 @@ function TagButton({ active, onClick, children }: { active: boolean; onClick: ()
 }
 
 function formatDate(value: string): string {
-  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value))
+  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date(value))
 }

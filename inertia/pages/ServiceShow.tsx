@@ -62,10 +62,10 @@ export default function ServiceShow({ slug }: { slug: string }) {
 
         <section className="mt-8 rounded-3xl border border-slate-200 bg-slate-50/70 p-7">
           <h2 className="text-2xl font-semibold text-slate-950">Méthode de travail</h2>
-          <ol className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <ol className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-4" role="list">
             {service.process.map((step, index) => (
               <li key={step.title} className="rounded-2xl bg-white p-5 shadow-sm">
-                <span className="font-mono text-xs font-semibold text-cyan-700">0{index + 1}</span>
+                <span aria-hidden="true" className="font-mono text-xs font-semibold text-cyan-700">{index + 1}.</span>
                 <h3 className="mt-2 font-semibold text-slate-950">{step.title}</h3>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{step.description}</p>
               </li>

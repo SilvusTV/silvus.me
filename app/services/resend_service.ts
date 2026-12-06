@@ -10,9 +10,9 @@ type ContactPayload = {
 }
 
 export async function sendContactMessage(payload: ContactPayload) {
-  const apiKey = env.get('RESEND_API_KEY')
-  const from = env.get('RESEND_FROM')
-  const to = env.get('RESEND_TO')
+  const apiKey = env.get('RESEND_API_KEY').trim()
+  const from = env.get('RESEND_FROM').trim()
+  const to = env.get('RESEND_TO').trim()
 
   if (!apiKey || !from || !to) {
     throw new Error('Resend environment variables are missing')
@@ -24,10 +24,12 @@ export async function sendContactMessage(payload: ContactPayload) {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json'
     },
+    signal: AbortSignal.timeout(8_000),
     body: JSON.stringify({
       from,
       to: [to],
-      subject: payload.subject || 'Nouveau message depuis silvus.me',
+      reply_to: payload.email,
+      subject: payload.subject?.replace(/[\r\n]+/g, ' ') || 'Nouveau message depuis silvus.me',
       text: [
         `Nom: ${payload.name}`,
         `Email: ${payload.email}`,
@@ -40,11 +42,16 @@ export async function sendContactMessage(payload: ContactPayload) {
   })
 
   if (!response.ok) {
-    const body = await response.text()
-    throw new Error(`Resend request failed (${response.status}): ${body}`)
+    const body = await response.json().catch(() => null) as { name?: unknown } | null
+    const code = typeof body?.name === 'string' && /^[a-z_]{1,60}$/.test(body.name)
+      ? ` (${body.name})`
+      : ''
+    throw new Error(`Resend rejected contact email: HTTP ${response.status}${code}`)
   }
 
-  const body = (await response.json()) as { id: string }
-
-  return { accepted: true, messageId: body.id }
+  const body = await response.json().catch(() => null) as { id?: unknown } | null
+  if (typeof body?.id !== 'string' || !body.id) {
+    throw new Error('Resend did not return a message ID')
+  }
+  return { messageId: body.id }
 }
