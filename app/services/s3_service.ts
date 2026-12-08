@@ -65,15 +65,11 @@ const client = new Client({
   region: env.get('S3_REGION'),
 })
 
-let ensureBucketPromise: Promise<void> | null = null
-
 export async function listS3Nodes(prefix = ''): Promise<{
   prefix: string
   folders: S3Folder[]
   files: S3File[]
 }> {
-  await ensureBucket()
-
   const normalizedPrefix = normalizePrefix(prefix)
 
   return new Promise((resolve, reject) => {
@@ -126,8 +122,6 @@ export async function uploadToS3(
   contentType?: string,
   cacheControl?: string
 ) {
-  await ensureBucket()
-
   const key = sanitizeObjectKey(objectKey)
   await client.putObject(
     env.get('S3_BUCKET'),
@@ -148,7 +142,6 @@ export async function uploadToS3(
 
 /** Converts a raster image to WebP and stores width-prefixed responsive variants. */
 export async function uploadResponsiveImage(objectKey: string, buffer: Buffer): Promise<ResponsiveImageUpload> {
-  await ensureBucket()
   const cleanKey = sanitizeObjectKey(objectKey)
   const metadata = await sharp(buffer, { failOn: 'error' }).rotate().metadata()
   if (!metadata.width || !metadata.height) {
@@ -208,7 +201,6 @@ export function buildResponsiveImageKey(sourceKey: string, width: number): strin
 }
 
 export async function getS3Object(objectKey: string): Promise<Buffer> {
-  await ensureBucket()
   const stream = await client.getObject(env.get('S3_BUCKET'), sanitizeObjectKey(objectKey))
   const chunks: Buffer[] = []
   for await (const chunk of stream) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
@@ -216,7 +208,6 @@ export async function getS3Object(objectKey: string): Promise<Buffer> {
 }
 
 export async function listS3FilesRecursive(prefix = ''): Promise<S3File[]> {
-  await ensureBucket()
   const normalizedPrefix = sanitizeObjectKey(prefix)
   return new Promise((resolve, reject) => {
     const files: S3File[] = []
@@ -237,7 +228,6 @@ export async function listS3FilesRecursive(prefix = ''): Promise<S3File[]> {
 }
 
 export async function deleteFromS3(objectKey: string) {
-  await ensureBucket()
   await client.removeObject(env.get('S3_BUCKET'), sanitizeObjectKey(objectKey))
 }
 
@@ -296,29 +286,6 @@ export function buildStorageKey(prefix: string | undefined, fileName: string): s
 function buildObjectUrl(key: string): string {
   const base = env.get('S3_PUBLIC_URL').replace(/\/+$/, '')
   return `${base}/${env.get('S3_BUCKET')}/${encodePath(key)}`
-}
-
-function ensureBucket() {
-  if (!ensureBucketPromise) {
-    ensureBucketPromise = (async () => {
-      const bucket = env.get('S3_BUCKET')
-      const exists = await client.bucketExists(bucket)
-      if (!exists) {
-        await client.makeBucket(bucket, env.get('S3_REGION'))
-      }
-
-      await ensureDefaultPrefixes(bucket)
-    })()
-  }
-
-  return ensureBucketPromise
-}
-
-async function ensureDefaultPrefixes(bucket: string) {
-  const placeholder = Buffer.alloc(0)
-  await client.putObject(bucket, 'static/.keep', placeholder, placeholder.length, {
-    'Content-Type': 'application/octet-stream',
-  })
 }
 
 function sanitizeObjectKey(key: string): string {

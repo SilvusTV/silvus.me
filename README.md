@@ -77,6 +77,9 @@ Copier `.env.example` puis renseigner:
 - `S3_REGION`
 - `S3_PUBLIC_URL`
 
+Le bucket `S3_BUCKET` doit exister avant la première utilisation. Avec Docker Compose,
+le service `minio-init` le crée. Pour un stockage externe, créez le bucket lors du déploiement.
+
 ## Fonctionnalités incluses
 
 - Pages Inertia: Intro, Portfolio, Journey, Blog index/show, Contact, Backoffice admin
