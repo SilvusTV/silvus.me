@@ -6,18 +6,19 @@ import {
 } from '#services/s3_service'
 
 export default class AdminS3Controller {
-  async index({ request, response }: HttpContext) {
+  async index({ request, response, logger }: HttpContext) {
     const prefix = String(request.qs().prefix || '')
 
     try {
       const nodes = await listS3Nodes(prefix)
       return response.ok(nodes)
-    } catch {
+    } catch (error) {
+      logger.error({ err: error }, 'Could not list S3 objects')
       return response.internalServerError({ message: 'Impossible de charger les objets S3.' })
     }
   }
 
-  async upload({ request, response }: HttpContext) {
+  async upload({ request, response, logger }: HttpContext) {
     const file = request.file('file', {
       size: '200mb',
     })
@@ -54,12 +55,13 @@ export default class AdminS3Controller {
           ...('size' in uploaded ? {} : { size: file.size }),
         },
       })
-    } catch {
+    } catch (error) {
+      logger.error({ err: error }, 'Could not upload file to S3')
       return response.internalServerError({ message: 'Upload vers S3 impossible.' })
     }
   }
 
-  async optimize({ request, response }: HttpContext) {
+  async optimize({ request, response, logger }: HttpContext) {
     const key = request.input('key')
     if (typeof key !== 'string' || !isOptimizableImageKey(key)) {
       return response.badRequest({ message: 'Choisis une image raster source non optimisee.' })
@@ -69,12 +71,13 @@ export default class AdminS3Controller {
       const buffer = await getS3Object(key)
       const optimized = await uploadResponsiveImage(key, buffer)
       return response.ok({ data: optimized })
-    } catch {
+    } catch (error) {
+      logger.error({ err: error }, 'Could not optimize S3 image')
       return response.internalServerError({ message: 'Optimisation de l image impossible.' })
     }
   }
 
-  async destroy({ request, response }: HttpContext) {
+  async destroy({ request, response, logger }: HttpContext) {
     const key = request.input('key')
     if (typeof key !== 'string' || key.trim().length === 0) {
       return response.badRequest({ message: 'La cle S3 est obligatoire.' })
@@ -83,7 +86,8 @@ export default class AdminS3Controller {
     try {
       await deleteS3ImageFamily(key)
       return response.ok({ deleted: true })
-    } catch {
+    } catch (error) {
+      logger.error({ err: error }, 'Could not delete S3 object')
       return response.internalServerError({ message: 'Suppression S3 impossible.' })
     }
   }
