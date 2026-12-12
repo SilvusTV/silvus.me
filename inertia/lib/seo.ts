@@ -33,13 +33,15 @@ export const personJsonLd = {
   name: AUTHOR_NAME,
   url: SITE_URL,
   image: `${SITE_URL}/images/icon.png`,
-  jobTitle: 'Développeur et opérateur broadcast freelance',
+  jobTitle: 'Développeur web full stack et régisseur live freelance',
   sameAs: [
     'https://www.linkedin.com/in/cmbhugo/',
     'https://x.com/silvus_tv',
     'https://www.instagram.com/silvus_tv/',
   ],
   knowsAbout: [
+    'Développement web full stack',
+    'Logiciels métier et API',
     'Direction technique de production live',
     'OBS Studio',
     'vMix',

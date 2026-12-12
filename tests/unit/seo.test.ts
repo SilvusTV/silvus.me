@@ -29,9 +29,14 @@ describe('SEO helpers', () => {
 })
 
 describe('service landing pages', () => {
-  it('provide four unique, indexable service targets', () => {
-    expect(services).toHaveLength(4)
-    expect(new Set(services.map((service) => service.slug)).size).toBe(services.length)
+  it('lists the web development and broadcast service pages with unique slugs', () => {
+    expect(services.map((service) => service.slug).sort()).toEqual([
+      'developpement-outils-broadcast',
+      'developpement-web-freelance',
+      'direction-technique-production-live',
+      'production-streaming-esport',
+      'regie-obs-vmix-freelance',
+    ])
   })
 
   it('use unique metadata within search snippet limits', () => {

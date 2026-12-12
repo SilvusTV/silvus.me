@@ -7,6 +7,7 @@ import {
 import { getPublishedPost, getPublishedPosts } from '#controllers/http/blog_posts_controller'
 
 const serviceSlugs = new Set([
+  'developpement-web-freelance',
   'direction-technique-production-live',
   'regie-obs-vmix-freelance',
   'developpement-outils-broadcast',

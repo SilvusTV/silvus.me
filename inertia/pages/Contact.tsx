@@ -30,8 +30,8 @@ export default function Contact({ prefill }: { prefill: Prefill }) {
   return (
     <PageShell>
       <SeoHead
-        title="Contact - Projet broadcast, streaming ou outil live"
-        description="Présentez votre besoin de direction technique, régie OBS/vMix, streaming esport ou développement d’outil broadcast à Hugo Combe."
+        title="Contact – Projet web ou audiovisuel avec Hugo Combe"
+        description="Contactez Hugo Combe pour une application web, un outil métier, une intégration API ou une mission de régie live et de direction technique."
         path="/contact"
         jsonLd={[
           personJsonLd,
@@ -48,7 +48,7 @@ export default function Contact({ prefill }: { prefill: Prefill }) {
       />
       <header className="mb-6">
         <h1 className="text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">Contact</h1>
-        <p className="mt-2 max-w-2xl text-slate-600">Parlons de votre production live, de votre régie ou d’un outil sur mesure.</p>
+        <p className="mt-2 max-w-2xl text-slate-600">Parlons de votre application web, de votre outil métier ou de votre production en direct.</p>
       </header>
 
       <div className="grid items-start gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -56,7 +56,7 @@ export default function Contact({ prefill }: { prefill: Prefill }) {
 
         <aside className="rounded-2xl border border-slate-200 bg-white/80 p-5 text-sm text-slate-600 sm:p-6">
           <h2 className="text-base font-semibold text-slate-900">Ce qui m’aide à vous répondre</h2>
-          <p className="mt-2 leading-6">Indiquez le format, la date ou l’échéance et les principales contraintes. Si votre régie existe déjà, précisez vos outils et le nombre de flux.</p>
+          <p className="mt-2 leading-6">Décrivez votre besoin, votre échéance et les outils déjà en place. Pour un projet web, précisez qui utilisera l’application. Pour un direct, indiquez le format, la date et le nombre de sources si vous le connaissez.</p>
           <ul aria-label="Retrouvez-moi sur les réseaux" className="mt-5 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-200 pt-4">
             {socialLinks.map(({ href, label }) => (
               <li key={href}><a className="font-medium text-slate-700 underline underline-offset-4 hover:text-slate-950" href={href} target="_blank" rel="noreferrer">{label}</a></li>

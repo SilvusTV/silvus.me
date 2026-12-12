@@ -9,8 +9,8 @@ export default function ServicesIndex() {
   return (
     <PageShell>
       <SeoHead
-        title="Services broadcast, streaming & développement live"
-        description="Direction technique, régie OBS/vMix, streaming esport et développement d’outils broadcast pour fiabiliser les productions live."
+        title="Prestations freelance en développement web et régie live"
+        description="Applications web, logiciels métier et API sur mesure. Régie OBS et vMix, direction technique, streaming esport et développement d’outils broadcast."
         path="/services"
         jsonLd={[
           personJsonLd,
@@ -18,7 +18,7 @@ export default function ServicesIndex() {
           {
             '@type': 'CollectionPage',
             '@id': `${SITE_URL}/services#collection`,
-            name: 'Services broadcast et streaming',
+            name: 'Prestations de développement web et de régie live',
             url: `${SITE_URL}/services`,
             inLanguage: 'fr-FR',
           },
@@ -26,8 +26,8 @@ export default function ServicesIndex() {
       />
       <header className="mb-8 max-w-3xl">
         <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cyan-700">Services</p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Fiabiliser le direct et construire les outils qui manquent en régie.</h1>
-        <p className="mt-5 text-lg leading-8 text-slate-600">Des missions cadrées autour de la préparation, de l’exploitation et du développement, adaptées aux équipes de production, événements esport et créateurs.</p>
+        <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Développement web et régie live</h1>
+        <p className="mt-5 text-lg leading-8 text-slate-600">Je développe des applications, des outils métier et des API. Pour les productions audiovisuelles, je prépare et opère des régies, assure la direction technique et crée des outils dédiés au direct.</p>
       </header>
       <div className="grid gap-5 md:grid-cols-2">
         {services.map((service) => (

@@ -26,6 +26,7 @@ export default class SeoController {
       '/blog',
       '/contact',
       '/services',
+      '/services/developpement-web-freelance',
       '/services/direction-technique-production-live',
       '/services/regie-obs-vmix-freelance',
       '/services/developpement-outils-broadcast',

@@ -13,6 +13,32 @@ export type ServiceContent = {
 
 export const services: ServiceContent[] = [
   {
+    slug: 'developpement-web-freelance',
+    title: 'Développement web freelance',
+    shortTitle: 'Développement web',
+    description: 'Développement full stack à Aix-en-Provence. Applications web, logiciels métier, API et intégrations sur mesure avec Hugo Combe.',
+    eyebrow: 'Développement logiciel',
+    introduction: 'Je conçois et développe des applications web de l’interface à la base de données. J’accompagne les équipes qui souhaitent lancer un produit, remplacer un processus manuel par un outil métier ou ajouter des fonctionnalités à une application existante.',
+    situations: [
+      'Transformer un prototype en première version utilisable par vos équipes ou vos clients.',
+      'Centraliser le suivi de vos clients, dossiers ou opérations dans une application métier.',
+      'Connecter des services existants via une API ou automatiser une tâche répétitive.',
+    ],
+    deliverables: [
+      'Application web utilisable sur ordinateur, mobile et tablette selon le projet.',
+      'Interface d’administration, espaces utilisateurs ou intégrations avec vos outils.',
+      'Code source et tests adaptés aux fonctionnalités livrées.',
+      'Instructions pour déployer l’application et reprendre sa maintenance.',
+    ],
+    process: [
+      { title: 'Cadrer', description: 'Identifier les usages prioritaires, les données à gérer et les contraintes de votre équipe.' },
+      { title: 'Prototyper', description: 'Valider les parcours essentiels à partir de cas concrets.' },
+      { title: 'Développer', description: 'Construire les fonctionnalités, tester les parcours et préparer la mise en ligne.' },
+      { title: 'Livrer', description: 'Documenter le projet et transmettre les éléments utiles à sa prise en main.' },
+    ],
+    keywords: ['développeur web freelance', 'full stack', 'application web', 'logiciel métier', 'API'],
+  },
+  {
     slug: 'direction-technique-production-live',
     title: 'Direction technique pour production live',
     shortTitle: 'Direction technique live',
